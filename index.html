@@ -868,7 +868,19 @@
       if (!GAS_WEB_APP_URL) return;
       setSyncIndicator('syncing', 'กำลังซิงก์ขึ้นชีต...');
       try {
-        const mergedState = buildMergedCloudState(null, currentRoom, {
+        let existingRemote = null;
+        try {
+          const getRes = await fetch(`${GAS_WEB_APP_URL}?room=${encodeURIComponent(currentRoom)}&t=${Date.now()}`, {
+            method: 'GET',
+            cache: 'no-store'
+          });
+          const getJson = await getRes.json();
+          if (getJson && getJson.ok && getJson.state) {
+            existingRemote = getJson.state;
+          }
+        } catch (_) {}
+
+        const mergedState = buildMergedCloudState(existingRemote, currentRoom, {
           tickets: appState.tickets,
           generalMessages: appState.generalMessages
         });
@@ -1389,11 +1401,10 @@
         updates: []
       };
       appState.tickets.unshift(ticket);
-      saveStateToLocalStorage();
+      saveAndSync(true);
       renderChatFeed();
       triggerAlertSound(ticket.priority, ticket.id, ticket.machineCode);
       showToast('📣', `ส่งใบแจ้งซ่อม ${ticket.id} (${ticket.machineCode}) แล้ว`);
-      pushRoomStateToCloud(true);
     }
 
     function updateTicketStatus(ticketId, newStatus) {
@@ -1426,10 +1437,9 @@
         badge: newStatus
       });
 
-      saveStateToLocalStorage();
+      saveAndSync(true);
       renderChatFeed();
       showToast('🔧', `${ticket.id}: ${newStatus} โดย ${actor}`);
-      pushRoomStateToCloud(true);
     }
 
     function getPriorityBadge(priority) {
@@ -1681,7 +1691,7 @@
       }
 
       clearInterval(syncTimer);
-      syncTimer = setInterval(() => pullRoomStateFromCloud(true), 60000);
+      syncTimer = setInterval(() => pullRoomStateFromCloud(true), 8000);
     }
 
     // ==========================================
@@ -1698,7 +1708,8 @@
             b.classList.remove('bg-slate-900', 'text-white');
           });
           btn.classList.add('bg-slate-900', 'text-white');
-          renderChatFeed()
+          renderChatFeed();
+        });
       });
 
       const searchInput = document.getElementById('searchInput');
@@ -1871,10 +1882,9 @@
           imageUrl: imageUrl || '',
           time: nowTimeStr()
         });
-        saveStateToLocalStorage();
+        saveAndSync(true);
         renderChatFeed(true);
         showToast('💬', imageUrl ? 'ส่งรูปภาพเข้าแชทเรียบร้อย' : 'ส่งข้อความเรียบร้อย');
-        pushRoomStateToCloud(true);
       };
 
       // ปุ่มเปิดกล้องในช่องแชทด้านล่าง
@@ -2032,10 +2042,9 @@
 
       stopAlertSound();
       hideCloseTicketModal();
-      saveStateToLocalStorage();
+      saveAndSync(true);
       renderChatFeed();
       showToast('✅', `ปิดงาน ${ticket.id} และลบรูปภาพประกอบแล้ว`);
-      pushRoomStateToCloud(true);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
