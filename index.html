@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="แจ้งซ่อมหน้างาน" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-<link rel="apple-touch-icon" sizes="180x180" href="IMG_6262.jpeg" />
-<link rel="icon" type="image/jpeg" sizes="192x192" href="IMG_6262.jpeg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="IMG_6262.jpeg" />
+  <link rel="icon" type="image/jpeg" sizes="192x192" href="IMG_6262.jpeg" />
   <script src="https://cdn.tailwindcss.com"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -287,12 +287,36 @@
             ></select>
           </div>
 
-          <div class="flex items-center gap-2 flex-1">
+          <div class="flex items-center gap-1.5 flex-1">
+            <select
+              id="chatTicketRefSelect"
+              title="เลือกใบงานที่ต้องการแนบรูป (เมื่อปิดงานรูปจะถูกลบอัตโนมัติ)"
+              class="rounded-xl border border-slate-300 bg-slate-50 px-2 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400 max-w-[115px]"
+            >
+              <option value="">แชททั่วไป</option>
+            </select>
+
+            <input
+              id="chatPhotoInput"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              class="hidden"
+            />
+            <button
+              id="openChatCameraBtn"
+              type="button"
+              title="เปิดกล้องถ่ายรูปส่งเข้าแชท"
+              class="tap-btn shrink-0 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold flex items-center gap-1 shadow-xs"
+            >
+              <span>📷</span>
+            </button>
+
             <input
               id="chatMessageInput"
               type="text"
               placeholder="พิมพ์อัปเดตงานซ่อม, แจ้งอะไหล่ หรือคุยกับทีมหน้างาน..."
-              class="flex-1 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
             />
             <button
               type="submit"
@@ -443,6 +467,37 @@
               placeholder="ระบุอาการเสียหรือจุดที่พบปัญหา..."
               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
             >หัวจับชิ้นงานสไลด์ช้าผิดปกติและมีเสียงลมรั่วบริเวณวาล์วควบคุมโซนด้านหน้า</textarea>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">แนบรูปภาพอาการเสีย (ลบทิ้งอัตโนมัติเมื่อปิดงาน)</label>
+            <input
+              id="ticketPhotoInput"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              class="hidden"
+            />
+            <div class="flex items-center gap-2">
+              <button
+                id="openTicketCameraBtn"
+                type="button"
+                class="tap-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs flex items-center gap-1.5"
+              >
+                <span>📷</span>
+                <span>เปิดกล้องถ่ายรูป / เลือกรูป</span>
+              </button>
+              <button
+                id="clearTicketPhotoBtn"
+                type="button"
+                class="hidden px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs"
+              >
+                ลบรูป
+              </button>
+            </div>
+            <div id="ticketPhotoPreviewWrap" class="hidden mt-2">
+              <img id="ticketPhotoPreview" src="" alt="ตัวอย่างภาพ" class="max-h-36 rounded-xl border border-slate-300 object-cover" />
+            </div>
           </div>
 
           <button
@@ -663,8 +718,8 @@
       'M49C27 นายเฉลิมศักดิ์ สถิตย์(ผู้จัดการส่วนงาน)',
       'F44H01 นายปิ่นแก้ว ยืนยั่ง(ผู้ช่วยผู้จัดการส่วนงาน)',
       'M34G01 นางโสภา ชมพล(ผู้จัดการส่วนงาน)',
-      'W49E01 นายพารา ปานจันทร์(ผู้ช่วยผู้จัดการส่วนงาน)',     
-      'W48D04 น.ส.ธนาศรี ทรงพานิช (หัวหน้างาน)',
+      'W49E01 นายพารา ปานจันทร์(ผู้ช่วยผู้จัดการส่วนงาน)',
+      'W48D04 น.ส.ธนาศรี ทรงพานิช (หัวหน้างาน)'
     ];
 
     function isTechnicianLabel(personLabel) {
@@ -702,6 +757,7 @@
             priority: 'ด่วน',
             reporter: HEAD_SUPERVISORS[0],
             issue: 'อุณหภูมิฮีตเตอร์โซนที่ 2 สวิงต่ำกว่าเกณฑ์ที่ตั้งไว้',
+            imageUrl: '',
             status: 'กำลังซ่อม',
             assignedTo: TECH_TEAM[1],
             createdAt: '16:38',
@@ -717,6 +773,7 @@
             priority: 'ฉุกเฉิน',
             reporter: HEAD_SUPERVISORS[1],
             issue: 'มอเตอร์หลักตัดการทำงาน แรงดันรีดตกกะทันหัน',
+            imageUrl: '',
             status: 'รอรับงาน',
             assignedTo: '',
             createdAt: '16:40',
@@ -728,7 +785,9 @@
           {
             id: 'MSG-1',
             sender: HEAD_SUPERVISORS[0],
+            ticketId: '',
             text: 'ฝากทีมช่างเช็กเครื่องอบโซน CURING TUBE ด้วยนะครับ',
+            imageUrl: '',
             time: '16:35'
           }
         ]
@@ -740,6 +799,7 @@
     let audioCtx = null;
     let syncTimer = null;
     let isSyncing = false;
+    let pendingTicketImageUrl = '';
 
     function loadState() {
       try {
@@ -916,6 +976,32 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    // ==========================================
+    // ย่อขนาดรูปภาพอัตโนมัติก่อนส่ง (ประหยัด RAM)
+    // ==========================================
+    function compressImageFile(file, maxWidth = 720, quality = 0.65) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxWidth / img.width);
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
     }
 
     // ==========================================
@@ -1267,7 +1353,7 @@
       return `TKT-${maxNum + 1}`;
     }
 
-    function createTicket({ machineCode, zone, priority, reporter, issue }) {
+    function createTicket({ machineCode, zone, priority, reporter, issue, imageUrl = '' }) {
       const actualReporter = appState.prefs.loggedInUser || reporter || HEAD_SUPERVISORS[0];
       const ticket = {
         id: nextTicketId(),
@@ -1276,6 +1362,7 @@
         priority: priority || 'ด่วน',
         reporter: actualReporter,
         issue: String(issue || '').trim(),
+        imageUrl: imageUrl || '',
         status: 'รอรับงาน',
         assignedTo: '',
         createdAt: nowTimeStr(),
@@ -1354,6 +1441,17 @@
 
     function renderChatFeed() {
       updateCounts();
+
+      const refSelect = document.getElementById('chatTicketRefSelect');
+      if (refSelect) {
+        const prevVal = refSelect.value;
+        const openTickets = appState.tickets.filter((t) => t.status !== 'เสร็จแล้ว');
+        refSelect.innerHTML =
+          '<option value="">แชททั่วไป</option>' +
+          openTickets.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.id)} (${escapeHtml(t.machineCode)})</option>`).join('');
+        if (openTickets.some((t) => t.id === prevVal)) refSelect.value = prevVal;
+      }
+
       const feed = document.getElementById('chatFeed');
       if (!feed) return;
 
@@ -1419,6 +1517,12 @@
           actionButtonsHtml = `<span class="text-[11px] font-medium text-slate-400">🔒 เฉพาะช่างซ่อมบำรุงเท่านั้นที่รับงานและปิดงานได้</span>`;
         }
 
+        const ticketPhotoHtml = t.imageUrl
+          ? `<div class="pt-1">
+              <img src="${t.imageUrl}" alt="ภาพประกอบใบงาน ${escapeHtml(t.id)}" onclick="window.open(this.src, '_blank')" class="max-h-56 rounded-xl border border-slate-200 object-contain cursor-pointer bg-slate-50" />
+            </div>`
+          : (t.imageCleared ? `<div class="text-[11px] text-slate-400 italic">📷 รูปภาพประกอบถูกลบอัตโนมัติหลังปิดงานแล้ว</div>` : '');
+
         return `
           <article class="bg-white rounded-2xl border ${isUrgentPulse} shadow-xs p-3.5 sm:p-4 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1435,6 +1539,8 @@
             </div>
 
             <p class="text-sm text-slate-800 leading-relaxed">${escapeHtml(t.issue)}</p>
+
+            ${ticketPhotoHtml}
 
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
               <span>ผู้แจ้ง: <strong class="text-slate-700">${escapeHtml(t.reporter)}</strong></span>
@@ -1454,9 +1560,13 @@
         .map(
           (m) => `
           <div class="bg-white/90 rounded-2xl border border-slate-200/90 px-3.5 py-2.5 text-xs flex items-start justify-between gap-2">
-            <div>
-              <span class="font-bold text-slate-800">${escapeHtml(m.sender)}:</span>
-              <span class="text-slate-700 ml-1">${escapeHtml(m.text)}</span>
+            <div class="space-y-1.5 min-w-0">
+              <div>
+                ${m.ticketId ? `<span class="px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">${escapeHtml(m.ticketId)}</span>` : ''}
+                <span class="font-bold text-slate-800">${escapeHtml(m.sender)}:</span>
+                <span class="text-slate-700 ml-1">${escapeHtml(m.text)}</span>
+              </div>
+              ${m.imageUrl ? `<img src="${m.imageUrl}" alt="รูปแชท" onclick="window.open(this.src, '_blank')" class="max-h-52 rounded-xl border border-slate-200 object-contain cursor-pointer" />` : ''}
             </div>
             <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(m.time)}</span>
           </div>`
@@ -1668,6 +1778,38 @@
         });
       });
 
+      // ปุ่มเปิดกล้องในฟอร์มแจ้งซ่อมฝั่งขวา
+      const openTicketCamBtn = document.getElementById('openTicketCameraBtn');
+      const ticketPhotoInput = document.getElementById('ticketPhotoInput');
+      const clearTicketPhotoBtn = document.getElementById('clearTicketPhotoBtn');
+      const ticketPreviewWrap = document.getElementById('ticketPhotoPreviewWrap');
+      const ticketPreviewImg = document.getElementById('ticketPhotoPreview');
+
+      if (openTicketCamBtn && ticketPhotoInput) {
+        openTicketCamBtn.addEventListener('click', () => {
+          if (!appState.prefs.loggedInUser) return;
+          ticketPhotoInput.click();
+        });
+
+        ticketPhotoInput.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          pendingTicketImageUrl = await compressImageFile(file);
+          if (ticketPreviewImg) ticketPreviewImg.src = pendingTicketImageUrl;
+          ticketPreviewWrap?.classList.remove('hidden');
+          clearTicketPhotoBtn?.classList.remove('hidden');
+        });
+      }
+
+      if (clearTicketPhotoBtn) {
+        clearTicketPhotoBtn.addEventListener('click', () => {
+          pendingTicketImageUrl = '';
+          if (ticketPhotoInput) ticketPhotoInput.value = '';
+          ticketPreviewWrap?.classList.add('hidden');
+          clearTicketPhotoBtn.classList.add('hidden');
+        });
+      }
+
       const ticketForm = document.getElementById('customTicketForm');
       if (ticketForm) {
         ticketForm.addEventListener('submit', (e) => {
@@ -1678,25 +1820,53 @@
             zone: document.getElementById('inputZone').value,
             priority: document.getElementById('inputPriority').value,
             reporter: appState.prefs.loggedInUser,
-            issue: document.getElementById('inputIssue').value
+            issue: document.getElementById('inputIssue').value,
+            imageUrl: pendingTicketImageUrl
           });
+          pendingTicketImageUrl = '';
+          if (ticketPhotoInput) ticketPhotoInput.value = '';
+          ticketPreviewWrap?.classList.add('hidden');
+          clearTicketPhotoBtn?.classList.add('hidden');
         });
       }
 
-      const sendGeneralMsg = (text) => {
+      const sendGeneralMsg = (text, imageUrl = '') => {
         const clean = String(text || '').trim();
-        if (!clean) return;
+        if (!clean && !imageUrl) return;
         const sender = appState.prefs.loggedInUser || document.getElementById('composerRoleSelect')?.value || TECH_TEAM[1];
+        const ticketId = document.getElementById('chatTicketRefSelect')?.value || '';
         appState.generalMessages.push({
           id: 'MSG-' + Date.now(),
           sender,
-          text: clean,
+          ticketId,
+          text: clean || (imageUrl ? 'ส่งรูปภาพประกอบหน้างาน' : ''),
+          imageUrl: imageUrl || '',
           time: nowTimeStr()
         });
         saveAndSync(true);
         renderChatFeed();
-        showToast('💬', 'ส่งข้อความเรียบร้อย');
+        showToast('💬', imageUrl ? 'ส่งรูปภาพเข้าแชทเรียบร้อย' : 'ส่งข้อความเรียบร้อย');
       };
+
+      // ปุ่มเปิดกล้องในช่องแชทด้านล่าง
+      const openChatCamBtn = document.getElementById('openChatCameraBtn');
+      const chatPhotoInput = document.getElementById('chatPhotoInput');
+      if (openChatCamBtn && chatPhotoInput) {
+        openChatCamBtn.addEventListener('click', () => {
+          if (!appState.prefs.loggedInUser) return;
+          chatPhotoInput.click();
+        });
+
+        chatPhotoInput.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const compressedUrl = await compressImageFile(file);
+          const input = document.getElementById('chatMessageInput');
+          sendGeneralMsg(input?.value || '', compressedUrl);
+          if (input) input.value = '';
+          chatPhotoInput.value = '';
+        });
+      }
 
       const composerForm = document.getElementById('chatComposerForm');
       if (composerForm) {
@@ -1809,6 +1979,21 @@
       ticket.resolution = resolutionText;
       ticket.updatedAt = nowTimeStr();
       ticket.closedAt = Date.now();
+
+      // ลบรูปภาพที่แนบมากับใบงานนี้ทันทีเมื่อปิดงาน
+      if (ticket.imageUrl) {
+        delete ticket.imageUrl;
+        ticket.imageCleared = true;
+      }
+
+      // ลบรูปภาพในช่องแชทที่ผูกกับใบงานนี้ด้วย
+      (appState.generalMessages || []).forEach((m) => {
+        if (m.ticketId === ticket.id && m.imageUrl) {
+          delete m.imageUrl;
+          m.text = `${m.text} [ลบรูปอัตโนมัติหลังปิดงาน]`;
+        }
+      });
+
       ticket.updates.push({
         sender: actor,
         text: `${actor} ปิดงาน ${ticket.id} (${ticket.machineCode}) — รายละเอียด: ${resolutionText}`,
@@ -1820,7 +2005,7 @@
       hideCloseTicketModal();
       saveAndSync(true);
       renderChatFeed();
-      showToast('✅', `ปิดงาน ${ticket.id} และบันทึกรายละเอียดแล้ว`);
+      showToast('✅', `ปิดงาน ${ticket.id} และลบรูปภาพประกอบแล้ว`);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
