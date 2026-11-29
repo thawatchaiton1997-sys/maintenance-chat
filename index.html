@@ -463,8 +463,7 @@
             <textarea
               id="inputIssue"
               rows="2"
-              required
-              placeholder="ระบุอาการเสียหรือจุดที่พบปัญหา..."
+              placeholder="ระบุอาการเสียหรือจุดที่พบปัญหา (หรือถ่ายรูปแนบด้านล่าง)..."
               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
             ></textarea>
           </div>
@@ -869,19 +868,7 @@
       if (!GAS_WEB_APP_URL) return;
       setSyncIndicator('syncing', 'กำลังซิงก์ขึ้นชีต...');
       try {
-        let existingRemote = null;
-        try {
-          const getRes = await fetch(`${GAS_WEB_APP_URL}?room=${encodeURIComponent(currentRoom)}&t=${Date.now()}`, {
-            method: 'GET',
-            cache: 'no-store'
-          });
-          const getJson = await getRes.json();
-          if (getJson && getJson.ok && getJson.state) {
-            existingRemote = getJson.state;
-          }
-        } catch (_) {}
-
-        const mergedState = buildMergedCloudState(existingRemote, currentRoom, {
+        const mergedState = buildMergedCloudState(null, currentRoom, {
           tickets: appState.tickets,
           generalMessages: appState.generalMessages
         });
@@ -926,13 +913,44 @@
             const nextMsgs = Array.isArray(roomPayload.generalMessages) ? roomPayload.generalMessages : [];
             const nextTopTicket = nextTickets[0] ? `${nextTickets[0].id}:${nextTickets[0].status}:${nextTickets[0].updatedAt}` : '';
 
+            // คงรูปภาพในเครื่องไว้สำหรับใบงานที่ยังไม่ปิดงาน (ป้องกันการดึงข้อมูลทับรูป)
+            const localTicketMap = new Map(appState.tickets.map((t) => [t.id, t]));
+            const mergedTickets = nextTickets.map((rt) => {
+              const localT = localTicketMap.get(rt.id);
+              if (
+                localT &&
+                localT.imageUrl &&
+                rt.status !== 'เสร็จแล้ว' &&
+                !rt.imageCleared &&
+                !rt.imageUrl
+              ) {
+                return { ...rt, imageUrl: localT.imageUrl };
+              }
+              return rt;
+            });
+
+            // คงรูปภาพในข้อความแชทที่อยู่ในเครื่องไว้ หากข้อความเดิมยังไม่ถูกลบหลังปิดงาน
+            const localMsgMap = new Map(appState.generalMessages.map((m) => [m.id, m]));
+            const mergedMsgs = nextMsgs.map((rm) => {
+              const localM = localMsgMap.get(rm.id);
+              if (
+                localM &&
+                localM.imageUrl &&
+                !rm.imageUrl &&
+                !String(rm.text || '').includes('[ลบรูปอัตโนมัติหลังปิดงาน]')
+              ) {
+                return { ...rm, imageUrl: localM.imageUrl };
+              }
+              return rm;
+            });
+
             const hasRemoteChange =
-              JSON.stringify(nextTickets) !== JSON.stringify(appState.tickets) ||
-              JSON.stringify(nextMsgs) !== JSON.stringify(appState.generalMessages);
+              JSON.stringify(mergedTickets) !== JSON.stringify(appState.tickets) ||
+              JSON.stringify(mergedMsgs) !== JSON.stringify(appState.generalMessages);
 
             if (hasRemoteChange) {
-              appState.tickets = nextTickets;
-              appState.generalMessages = nextMsgs;
+              appState.tickets = mergedTickets;
+              appState.generalMessages = mergedMsgs;
               saveStateToLocalStorage();
               renderChatFeed();
 
@@ -1355,13 +1373,14 @@
 
     function createTicket({ machineCode, zone, priority, reporter, issue, imageUrl = '' }) {
       const actualReporter = appState.prefs.loggedInUser || reporter || HEAD_SUPERVISORS[0];
+      const cleanIssue = String(issue || '').trim() || (imageUrl ? 'ตรวจสอบรายละเอียดตามรูปภาพประกอบ' : '-');
       const ticket = {
         id: nextTicketId(),
         machineCode: String(machineCode || '').trim().toUpperCase(),
         zone: zone || LINE_ZONES[0],
         priority: priority || 'ด่วน',
         reporter: actualReporter,
-        issue: String(issue || '').trim(),
+        issue: cleanIssue,
         imageUrl: imageUrl || '',
         status: 'รอรับงาน',
         assignedTo: '',
@@ -1370,10 +1389,11 @@
         updates: []
       };
       appState.tickets.unshift(ticket);
-      saveAndSync(true);
+      saveStateToLocalStorage();
       renderChatFeed();
       triggerAlertSound(ticket.priority, ticket.id, ticket.machineCode);
       showToast('📣', `ส่งใบแจ้งซ่อม ${ticket.id} (${ticket.machineCode}) แล้ว`);
+      pushRoomStateToCloud(true);
     }
 
     function updateTicketStatus(ticketId, newStatus) {
@@ -1406,9 +1426,10 @@
         badge: newStatus
       });
 
-      saveAndSync(true);
+      saveStateToLocalStorage();
       renderChatFeed();
       showToast('🔧', `${ticket.id}: ${newStatus} โดย ${actor}`);
+      pushRoomStateToCloud(true);
     }
 
     function getPriorityBadge(priority) {
@@ -1439,7 +1460,7 @@
       setTxt('countDone', done);
     }
 
-    function renderChatFeed() {
+    function renderChatFeed(scrollToBottom = false) {
       updateCounts();
 
       const refSelect = document.getElementById('chatTicketRefSelect');
@@ -1576,6 +1597,12 @@
       feed.innerHTML =
         (ticketHtml || '<div class="text-center py-10 text-xs text-slate-400">ไม่พบใบแจ้งซ่อมตามเงื่อนไขที่เลือก</div>') +
         (generalHtml ? `<div class="pt-2 space-y-2"><div class="text-[11px] font-bold text-slate-400 px-1">ข้อความอัปเดตในกลุ่ม</div>${generalHtml}</div>` : '');
+
+      if (scrollToBottom) {
+        requestAnimationFrame(() => {
+          feed.scrollTop = feed.scrollHeight;
+        });
+      }
     }
 
     // ==========================================
@@ -1654,7 +1681,7 @@
       }
 
       clearInterval(syncTimer);
-      syncTimer = setInterval(() => pullRoomStateFromCloud(true), 8000);
+      syncTimer = setInterval(() => pullRoomStateFromCloud(true), 60000);
     }
 
     // ==========================================
@@ -1671,8 +1698,7 @@
             b.classList.remove('bg-slate-900', 'text-white');
           });
           btn.classList.add('bg-slate-900', 'text-white');
-          renderChatFeed();
-        });
+          renderChatFeed()
       });
 
       const searchInput = document.getElementById('searchInput');
@@ -1815,14 +1841,16 @@
         ticketForm.addEventListener('submit', (e) => {
           e.preventDefault();
           if (!appState.prefs.loggedInUser) return;
+          const issueInput = document.getElementById('inputIssue');
           createTicket({
             machineCode: document.getElementById('inputMachineCode').value,
             zone: document.getElementById('inputZone').value,
             priority: document.getElementById('inputPriority').value,
             reporter: appState.prefs.loggedInUser,
-            issue: document.getElementById('inputIssue').value,
+            issue: issueInput.value,
             imageUrl: pendingTicketImageUrl
           });
+          issueInput.value = '';
           pendingTicketImageUrl = '';
           if (ticketPhotoInput) ticketPhotoInput.value = '';
           ticketPreviewWrap?.classList.add('hidden');
@@ -1843,9 +1871,10 @@
           imageUrl: imageUrl || '',
           time: nowTimeStr()
         });
-        saveAndSync(true);
-        renderChatFeed();
+        saveStateToLocalStorage();
+        renderChatFeed(true);
         showToast('💬', imageUrl ? 'ส่งรูปภาพเข้าแชทเรียบร้อย' : 'ส่งข้อความเรียบร้อย');
+        pushRoomStateToCloud(true);
       };
 
       // ปุ่มเปิดกล้องในช่องแชทด้านล่าง
@@ -2003,9 +2032,10 @@
 
       stopAlertSound();
       hideCloseTicketModal();
-      saveAndSync(true);
+      saveStateToLocalStorage();
       renderChatFeed();
       showToast('✅', `ปิดงาน ${ticket.id} และลบรูปภาพประกอบแล้ว`);
+      pushRoomStateToCloud(true);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
