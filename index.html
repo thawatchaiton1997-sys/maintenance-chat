@@ -1175,11 +1175,13 @@
           btnText.includes('ส่ง') ||
           targetBtn.type === 'submit';
 
-        if (
+          if (
           isActionBtn &&
           !modal.contains(targetBtn) &&
-          !['openLoginModalBtn', 'toggleSimPanelBtn', 'testSoundBtn', 'toggleSoundBtn', 'requestNotifyPermBtn', 'applyRoomBtn', 'randomRoomBtn', 'copyRoomLinkBtn', 'manualSyncBtn'].includes(targetBtn.id)
+          !document.getElementById('closeTicketModal')?.contains(targetBtn) &&
+          !['openLoginModalBtn', 'toggleSimPanelBtn', 'testSoundBtn', 'toggleSoundBtn', 'requestNotifyPermBtn', 'applyRoomBtn', 'randomRoomBtn', 'copyRoomLinkBtn', 'manualSyncBtn', 'confirmCloseBtn'].includes(targetBtn.id)
         ) {
+
           e.preventDefault();
           e.stopPropagation();
           openLoginModal();
@@ -1354,7 +1356,7 @@
             ` : ''}
             <button
               type="button"
-              onclick="updateTicketStatus('${t.id}', 'เสร็จแล้ว')"
+              onclick="openCloseTicketModal('${t.id}')"
               class="tap-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
             >
               ปิดงานซ่อม
@@ -1672,6 +1674,96 @@
           showToast('🔄', 'รีเซ็ตข้อมูลตัวอย่างแล้ว');
         });
       }
+    }
+    let pendingCloseTicketId = null;
+
+    function validateResolutionInput() {
+      const input = document.getElementById('resolutionDetailInput');
+      const btn = document.getElementById('confirmCloseBtn');
+      const err = document.getElementById('resolutionErrorMsg');
+      if (!input || !btn) return;
+      const valid = input.value.trim().length >= 5;
+      btn.disabled = !valid;
+      if (valid && err) err.classList.add('hidden');
+    }
+
+    function appendResolutionTag(prefix) {
+      const input = document.getElementById('resolutionDetailInput');
+      if (!input) return;
+      if (!input.value.includes(prefix)) {
+        input.value = prefix + input.value;
+      }
+      input.focus();
+      validateResolutionInput();
+    }
+
+    function hideCloseTicketModal() {
+      pendingCloseTicketId = null;
+      const modal = document.getElementById('closeTicketModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function openCloseTicketModal(ticketId) {
+      if (!appState.prefs.loggedInUser) {
+        showToast('🔒', 'กรุณาเข้าสู่ระบบด้วยรหัสพนักงานก่อน');
+        return;
+      }
+      if (!isCurrentUserTechnician()) {
+        showToast('⛔', 'อนุญาตให้เฉพาะช่างซ่อมบำรุงเท่านั้นที่รับงานและปิดงานซ่อมได้');
+        return;
+      }
+
+      const ticket = appState.tickets.find((t) => t.id === ticketId);
+      if (!ticket) return;
+
+      if (ticket.status === 'รอรับงาน') {
+        showToast('⚠️', 'ต้องกดรับงาน / กำลังซ่อมก่อนจึงจะปิดงานซ่อมได้');
+        return;
+      }
+
+      pendingCloseTicketId = ticketId;
+      document.getElementById('closeModalTicketId').textContent = ticketId;
+      document.getElementById('resolutionDetailInput').value = '';
+      document.getElementById('resolutionErrorMsg').classList.add('hidden');
+      document.getElementById('confirmCloseBtn').disabled = true;
+
+      const modal = document.getElementById('closeTicketModal');
+      modal.classList.remove('hidden');
+      setTimeout(() => document.getElementById('resolutionDetailInput').focus(), 50);
+    }
+
+    function submitCloseTicketResolution() {
+      const input = document.getElementById('resolutionDetailInput');
+      const err = document.getElementById('resolutionErrorMsg');
+      const resolutionText = (input ? input.value : '').trim();
+
+      if (!pendingCloseTicketId) return;
+      if (resolutionText.length < 5) {
+        if (err) err.classList.remove('hidden');
+        return;
+      }
+
+      const actor = appState.prefs.loggedInUser;
+      const ticket = appState.tickets.find((t) => t.id === pendingCloseTicketId);
+      if (!ticket) return;
+
+      ticket.status = 'เสร็จแล้ว';
+      ticket.assignedTo = actor;
+      ticket.resolution = resolutionText;
+      ticket.updatedAt = nowTimeStr();
+      ticket.closedAt = Date.now();
+      ticket.updates.push({
+        sender: actor,
+        text: `${actor} ปิดงาน ${ticket.id} (${ticket.machineCode}) — รายละเอียด: ${resolutionText}`,
+        time: nowTimeStr(),
+        badge: 'เสร็จแล้ว'
+      });
+
+      stopAlertSound();
+      hideCloseTicketModal();
+      saveAndSync(true);
+      renderChatFeed();
+      showToast('✅', `ปิดงาน ${ticket.id} และบันทึกรายละเอียดแล้ว`);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
