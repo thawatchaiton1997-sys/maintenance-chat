@@ -1258,8 +1258,11 @@
       });
 
       if (newStatus === 'เสร็จแล้ว') {
-        stopAlertSound();
-      }
+  stopAlertSound();
+  if (!ticket.closedAt) {
+    ticket.closedAt = Date.now();
+  }
+}
 
       saveAndSync(true);
       renderChatFeed();
@@ -1301,7 +1304,16 @@
 
       const canTechAction = isCurrentUserTechnician();
       const q = String(appState.searchQuery || '').trim().toLowerCase();
+      const oneHourMs = 60 * 60 * 1000;
+      const nowMs = Date.now();
       const filtered = appState.tickets.filter((t) => {
+        const isExpiredDoneInAll =
+          appState.filterStatus === 'ALL' &&
+          t.status === 'เสร็จแล้ว' &&
+          typeof t.closedAt === 'number' &&
+          (nowMs - t.closedAt) > oneHourMs;
+        if (isExpiredDoneInAll) return false;
+
         const matchStatus = appState.filterStatus === 'ALL' || t.status === appState.filterStatus;
         const matchPriority = appState.filterPriority === 'ALL' || t.priority === appState.filterPriority;
         const matchSearch =
