@@ -531,6 +531,67 @@
     </div>
   </div>
 
+  <!-- MODAL บังคับกรอกรายละเอียดการแก้ไขก่อนปิดงาน -->
+  <div
+    id="closeTicketModal"
+    class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">ระบุรายละเอียดการแก้ไข (<span id="closeModalTicketId"></span>)</h3>
+          <p class="text-xs text-slate-400">ต้องระบุสิ่งที่แก้ไขหรือเปลี่ยนอะไหล่ก่อนจึงจะปิดงานได้</p>
+        </div>
+        <button id="closeResolutionModalBtn" type="button" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3 text-xs">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="appendResolutionTag('เปลี่ยนอะไหล่: ')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">+ เปลี่ยนอะไหล่</button>
+          <button type="button" onclick="appendResolutionTag('ปรับตั้ง/แก้ไขจุดเสีย: ')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">+ ปรับตั้งจุดเสีย</button>
+          <button type="button" onclick="appendResolutionTag('ขันแน่น/เปลี่ยนสายลม-สายไฟ: ')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">+ เปลี่ยนสาย/ขันแน่น</button>
+          <button type="button" onclick="appendResolutionTag('ทดสอบเดินเครื่องปกติแล้ว: ')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 font-semibold text-emerald-700">+ ทดสอบเดินเครื่อง</button>
+        </div>
+
+        <div>
+          <label for="resolutionDetailInput" class="block font-bold text-slate-700 mb-1">รายละเอียดการแก้ไข (บังคับกรอกอย่างน้อย 5 ตัวอักษร)</label>
+          <textarea
+            id="resolutionDetailInput"
+            rows="3"
+            placeholder="เช่น เปลี่ยนซีลกระบอกไฮดรอลิกและเช็กรั่วซึม เรียบร้อย..."
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            oninput="validateResolutionInput()"
+          ></textarea>
+        </div>
+
+        <p id="resolutionErrorMsg" class="hidden text-xs font-semibold text-rose-600">กรุณาระบุรายละเอียดการแก้ไขก่อนกดยืนยันปิดงาน</p>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            id="cancelCloseTicketBtn"
+            class="tap-btn px-4 py-2 rounded-xl border border-slate-300 font-bold text-slate-600 hover:bg-slate-50"
+          >
+            ยกเลิก
+          </button>
+          <button
+            type="button"
+            id="confirmCloseBtn"
+            disabled
+            onclick="submitCloseTicketResolution()"
+            class="tap-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold shadow-sm"
+          >
+            ✓ ยืนยันปิดงานซ่อม
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toastContainer" class="fixed bottom-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1175,13 +1236,12 @@
           btnText.includes('ส่ง') ||
           targetBtn.type === 'submit';
 
-          if (
+        if (
           isActionBtn &&
           !modal.contains(targetBtn) &&
           !document.getElementById('closeTicketModal')?.contains(targetBtn) &&
           !['openLoginModalBtn', 'toggleSimPanelBtn', 'testSoundBtn', 'toggleSoundBtn', 'requestNotifyPermBtn', 'applyRoomBtn', 'randomRoomBtn', 'copyRoomLinkBtn', 'manualSyncBtn', 'confirmCloseBtn'].includes(targetBtn.id)
         ) {
-
           e.preventDefault();
           e.stopPropagation();
           openLoginModal();
@@ -1230,6 +1290,11 @@
     }
 
     function updateTicketStatus(ticketId, newStatus) {
+      if (newStatus === 'เสร็จแล้ว') {
+        openCloseTicketModal(ticketId);
+        return;
+      }
+
       if (!appState.prefs.loggedInUser) {
         showToast('🔒', 'กรุณาเข้าสู่ระบบด้วยรหัสพนักงานก่อน');
         return;
@@ -1244,11 +1309,6 @@
       const ticket = appState.tickets.find((t) => t.id === ticketId);
       if (!ticket) return;
 
-      if (newStatus === 'เสร็จแล้ว' && ticket.status === 'รอรับงาน') {
-        showToast('⚠️', 'ต้องกดรับงาน / กำลังซ่อมก่อนจึงจะปิดงานซ่อมได้');
-        return;
-      }
-
       ticket.status = newStatus;
       ticket.assignedTo = actor;
       ticket.updatedAt = nowTimeStr();
@@ -1258,13 +1318,6 @@
         time: nowTimeStr(),
         badge: newStatus
       });
-
-      if (newStatus === 'เสร็จแล้ว') {
-  stopAlertSound();
-  if (!ticket.closedAt) {
-    ticket.closedAt = Date.now();
-  }
-}
 
       saveAndSync(true);
       renderChatFeed();
@@ -1498,6 +1551,9 @@
     // ผูกปุ่มและฟอร์มทั้งหมด
     // ==========================================
     function bindEvents() {
+      document.getElementById('closeResolutionModalBtn')?.addEventListener('click', hideCloseTicketModal);
+      document.getElementById('cancelCloseTicketBtn')?.addEventListener('click', hideCloseTicketModal);
+
       document.querySelectorAll('.status-filter-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           appState.filterStatus = btn.dataset.status;
@@ -1675,6 +1731,7 @@
         });
       }
     }
+
     let pendingCloseTicketId = null;
 
     function validateResolutionInput() {
