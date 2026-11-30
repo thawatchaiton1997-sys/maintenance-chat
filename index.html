@@ -346,7 +346,7 @@
         <button
           id="closeSimPanelBtn"
           type="button"
-          class="lg:hidden px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium"
+          class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium"
         >
           ซ่อนแผง
         </button>
@@ -518,6 +518,17 @@
     </aside>
   </div>
 
+  <!-- ปุ่มลอยเรียกแผงแจ้งซ่อมกลับมาเมื่อแผงถูกซ่อน -->
+  <button
+    id="reopenSimPanelBtn"
+    type="button"
+    onclick="toggleSimPanel(true)"
+    class="hidden fixed bottom-20 right-3 z-40 tap-btn px-3.5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold shadow-lg border border-amber-500/40 flex items-center gap-1.5"
+  >
+    <span>+</span>
+    <span>เปิดแผงแจ้งซ่อม</span>
+  </button>
+
   <!-- MODAL LOGIN ด้วยรหัสพนักงาน -->
   <div
     id="empLoginModal"
@@ -653,6 +664,7 @@
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyuy8rPPVBHV_7R2bRgkuUlopZ7N5EZfGcwkZO1hbPLGJhZ-hLNrV7qMwoZ0T-WpX1raA/exec';
     const DEFAULT_ROOM = 'BKF-MAIN';
     const STORAGE_KEY_PREFIX = 'bkf_maintenance_chat_pwa_v3_';
+    const LOCAL_GRACE_MS = 12000;
 
     function sanitizeRoomCode(raw) {
       const clean = String(raw || DEFAULT_ROOM)
@@ -849,12 +861,100 @@
       return null;
     }
 
+    function mergeTicketsById(remoteList, localList) {
+      const remoteArr = Array.isArray(remoteList) ? remoteList : [];
+      const localArr = Array.isArray(localList) ? localList : [];
+      const localMap = new Map(localArr.map((t) => [String(t.id), t]));
+      const seenIds = new Set();
+
+      const merged = remoteArr.map((rt) => {
+        const id = String(rt.id);
+        seenIds.add(id);
+        const lt = localMap.get(id);
+        if (!lt) return rt;
+
+        const isClosed = rt.status === 'เสร็จแล้ว' || lt.status === 'เสร็จแล้ว' || rt.imageCleared || lt.imageCleared;
+        const localMoreRecent = (lt.updatedTs || 0) > (rt.updatedTs || 0);
+        const base = localMoreRecent ? { ...rt, ...lt } : { ...lt, ...rt };
+
+        if (isClosed) {
+          base.status = 'เสร็จแล้ว';
+          base.imageCleared = true;
+          delete base.imageUrl;
+        } else {
+          base.imageUrl = base.imageUrl || rt.imageUrl || lt.imageUrl || '';
+        }
+
+        const uMap = new Map();
+        [...(rt.updates || []), ...(lt.updates || [])].forEach((u) => {
+          uMap.set(`${u.time}|${u.text}`, u);
+        });
+        base.updates = Array.from(uMap.values());
+        return base;
+      });
+
+      const unsyncedLocal = localArr.filter((lt) => !seenIds.has(String(lt.id)));
+      return [...unsyncedLocal, ...merged];
+    }
+
+    function mergeMessagesById(remoteList, localList, ticketsList = []) {
+      const remoteArr = Array.isArray(remoteList) ? remoteList : [];
+      const localArr = Array.isArray(localList) ? localList : [];
+      const closedTicketIds = new Set(
+        (ticketsList || [])
+          .filter((t) => t.status === 'เสร็จแล้ว' || t.imageCleared)
+          .map((t) => String(t.id))
+      );
+
+      const localMap = new Map(localArr.map((m) => [String(m.id), m]));
+      const seenIds = new Set();
+
+      const normalizeMsg = (msg) => {
+        const copy = { ...msg };
+        const ticketClosed = copy.ticketId && closedTicketIds.has(String(copy.ticketId));
+        const markedCleared = String(copy.text || '').includes('[ลบรูปอัตโนมัติหลังปิดงาน]');
+        if (ticketClosed || markedCleared) {
+          delete copy.imageUrl;
+          if (!markedCleared) {
+            copy.text = `${copy.text} [ลบรูปอัตโนมัติหลังปิดงาน]`;
+          }
+        }
+        return copy;
+      };
+
+      const merged = remoteArr.map((rm) => {
+        const id = String(rm.id);
+        seenIds.add(id);
+        const lm = localMap.get(id);
+        if (!lm) return normalizeMsg(rm);
+
+        return normalizeMsg({
+          ...lm,
+          ...rm,
+          imageUrl: rm.imageUrl || lm.imageUrl || ''
+        });
+      });
+
+      const unsyncedLocal = localArr
+        .filter((lm) => !seenIds.has(String(lm.id)))
+        .map(normalizeMsg);
+
+      const allMsgs = [...merged, ...unsyncedLocal];
+      allMsgs.sort((a, b) => (a.createdTs || 0) - (b.createdTs || 0));
+      return allMsgs;
+    }
+
     function buildMergedCloudState(baseRemoteState, roomKey, roomData) {
       const base = (baseRemoteState && typeof baseRemoteState === 'object') ? { ...baseRemoteState } : {};
       const rooms = (base.rooms && typeof base.rooms === 'object') ? { ...base.rooms } : {};
+      const existingRoom = extractRoomPayload(baseRemoteState, roomKey) || { tickets: [], generalMessages: [] };
+
+      const mergedTickets = mergeTicketsById(existingRoom.tickets, roomData.tickets);
+      const mergedMessages = mergeMessagesById(existingRoom.generalMessages, roomData.generalMessages, mergedTickets);
+
       rooms[roomKey] = {
-        tickets: Array.isArray(roomData.tickets) ? roomData.tickets : [],
-        generalMessages: Array.isArray(roomData.generalMessages) ? roomData.generalMessages : [],
+        tickets: mergedTickets,
+        generalMessages: mergedMessages,
         updatedAt: new Date().toISOString()
       };
       return {
@@ -889,6 +989,11 @@
           generalMessages: appState.generalMessages
         });
 
+        appState.tickets = mergedState.tickets;
+        appState.generalMessages = mergedState.generalMessages;
+        saveStateToLocalStorage();
+        renderChatFeed();
+
         await fetch(GAS_WEB_APP_URL, {
           method: 'POST',
           mode: 'no-cors',
@@ -915,8 +1020,9 @@
     }
 
     async function pullRoomStateFromCloud(silent = true) {
-      // ข้ามการดึงข้อมูลถ้ากำลังอัปโหลด หรือเพิ่งอัปเดตข้อมูลในเครื่องไม่ถึง 4 วินาที (ป้องกันซิงก์ทับรูป)
-      if (!GAS_WEB_APP_URL || isSyncing || isPushing || (Date.now() - lastLocalMutationAt < 4000)) return;
+      if (!GAS_WEB_APP_URL || isSyncing || isPushing) return;
+      if (silent && (Date.now() - lastLocalMutationAt < LOCAL_GRACE_MS)) return;
+
       isSyncing = true;
       setSyncIndicator('syncing', 'กำลังดึงข้อมูล...');
       try {
@@ -926,48 +1032,22 @@
         });
         const data = await res.json();
         if (data && data.ok) {
-          // เช็กอีกครั้งเผื่อมีการกดส่งข้อมูลระหว่างที่รอ fetch
-          if (isPushing || (Date.now() - lastLocalMutationAt < 4000)) {
+          if (isPushing || (silent && (Date.now() - lastLocalMutationAt < LOCAL_GRACE_MS))) {
             return;
           }
 
           const roomPayload = extractRoomPayload(data.state, currentRoom);
           if (roomPayload) {
-            const prevTopTicket = appState.tickets[0] ? `${appState.tickets[0].id}:${appState.tickets[0].status}:${appState.tickets[0].updatedAt}` : '';
-            const nextTickets = Array.isArray(roomPayload.tickets) ? roomPayload.tickets : [];
-            const nextMsgs = Array.isArray(roomPayload.generalMessages) ? roomPayload.generalMessages : [];
-            const nextTopTicket = nextTickets[0] ? `${nextTickets[0].id}:${nextTickets[0].status}:${nextTickets[0].updatedAt}` : '';
+            const prevTopTicket = appState.tickets[0]
+              ? `${appState.tickets[0].id}:${appState.tickets[0].status}:${appState.tickets[0].updatedAt}`
+              : '';
 
-            // คงรูปภาพในเครื่องไว้สำหรับใบงานที่ยังไม่ปิดงาน (ป้องกันการดึงข้อมูลทับรูป)
-            const localTicketMap = new Map(appState.tickets.map((t) => [t.id, t]));
-            const mergedTickets = nextTickets.map((rt) => {
-              const localT = localTicketMap.get(rt.id);
-              if (
-                localT &&
-                localT.imageUrl &&
-                rt.status !== 'เสร็จแล้ว' &&
-                !rt.imageCleared &&
-                !rt.imageUrl
-              ) {
-                return { ...rt, imageUrl: localT.imageUrl };
-              }
-              return rt;
-            });
+            const mergedTickets = mergeTicketsById(roomPayload.tickets, appState.tickets);
+            const mergedMsgs = mergeMessagesById(roomPayload.generalMessages, appState.generalMessages, mergedTickets);
 
-            // คงรูปภาพในข้อความแชทที่อยู่ในเครื่องไว้ หากข้อความเดิมยังไม่ถูกลบหลังปิดงาน
-            const localMsgMap = new Map(appState.generalMessages.map((m) => [m.id, m]));
-            const mergedMsgs = nextMsgs.map((rm) => {
-              const localM = localMsgMap.get(rm.id);
-              if (
-                localM &&
-                localM.imageUrl &&
-                !rm.imageUrl &&
-                !String(rm.text || '').includes('[ลบรูปอัตโนมัติหลังปิดงาน]')
-              ) {
-                return { ...rm, imageUrl: localM.imageUrl };
-              }
-              return rm;
-            });
+            const nextTopTicket = mergedTickets[0]
+              ? `${mergedTickets[0].id}:${mergedTickets[0].status}:${mergedTickets[0].updatedAt}`
+              : '';
 
             const hasRemoteChange =
               JSON.stringify(mergedTickets) !== JSON.stringify(appState.tickets) ||
@@ -979,8 +1059,8 @@
               saveStateToLocalStorage();
               renderChatFeed();
 
-              if (nextTopTicket && nextTopTicket !== prevTopTicket && nextTickets[0].status === 'รอรับงาน') {
-                triggerAlertSound(nextTickets[0].priority, nextTickets[0].id, nextTickets[0].machineCode);
+              if (nextTopTicket && nextTopTicket !== prevTopTicket && mergedTickets[0].status === 'รอรับงาน') {
+                triggerAlertSound(mergedTickets[0].priority, mergedTickets[0].id, mergedTickets[0].machineCode);
               }
             }
           }
@@ -1039,7 +1119,6 @@
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-            // ลด quality อัตโนมัติหาก Base64 ยังยาวเกิน 32,000 ตัวอักษร เพื่อไม่ให้เกิน 50,000 ตัวอักษรต่อเซลล์ใน Sheets
             let q = quality;
             let dataUrl = canvas.toDataURL('image/jpeg', q);
             while (dataUrl.length > 32000 && q > 0.2) {
@@ -1378,7 +1457,7 @@
           isActionBtn &&
           !modal.contains(targetBtn) &&
           !document.getElementById('closeTicketModal')?.contains(targetBtn) &&
-          !['openLoginModalBtn', 'toggleSimPanelBtn', 'testSoundBtn', 'toggleSoundBtn', 'requestNotifyPermBtn', 'applyRoomBtn', 'randomRoomBtn', 'copyRoomLinkBtn', 'manualSyncBtn', 'confirmCloseBtn'].includes(targetBtn.id)
+          !['openLoginModalBtn', 'toggleSimPanelBtn', 'reopenSimPanelBtn', 'testSoundBtn', 'toggleSoundBtn', 'requestNotifyPermBtn', 'applyRoomBtn', 'randomRoomBtn', 'copyRoomLinkBtn', 'manualSyncBtn', 'confirmCloseBtn'].includes(targetBtn.id)
         ) {
           e.preventDefault();
           e.stopPropagation();
@@ -1408,6 +1487,7 @@
     function createTicket({ machineCode, zone, priority, reporter, issue, imageUrl = '' }) {
       const actualReporter = appState.prefs.loggedInUser || reporter || HEAD_SUPERVISORS[0];
       const cleanIssue = String(issue || '').trim() || (imageUrl ? 'ตรวจสอบรายละเอียดตามรูปภาพประกอบ' : '-');
+      const nowTs = Date.now();
       const ticket = {
         id: nextTicketId(),
         machineCode: String(machineCode || '').trim().toUpperCase(),
@@ -1420,6 +1500,7 @@
         assignedTo: '',
         createdAt: nowTimeStr(),
         updatedAt: nowTimeStr(),
+        updatedTs: nowTs,
         updates: []
       };
       appState.tickets.unshift(ticket);
@@ -1452,6 +1533,7 @@
       ticket.status = newStatus;
       ticket.assignedTo = actor;
       ticket.updatedAt = nowTimeStr();
+      ticket.updatedTs = Date.now();
       ticket.updates.push({
         sender: actor,
         text: `${actor} เปลี่ยนสถานะ ${ticket.id} (${ticket.machineCode}) เป็น "${newStatus}"`,
@@ -1508,6 +1590,7 @@
       const feed = document.getElementById('chatFeed');
       if (!feed) return;
 
+      const prevScrollTop = feed.scrollTop;
       const canTechAction = isCurrentUserTechnician();
       const q = String(appState.searchQuery || '').trim().toLowerCase();
       const oneHourMs = 60 * 60 * 1000;
@@ -1634,6 +1717,8 @@
         requestAnimationFrame(() => {
           feed.scrollTop = feed.scrollHeight;
         });
+      } else {
+        feed.scrollTop = prevScrollTop;
       }
     }
 
@@ -1717,6 +1802,34 @@
     }
 
     // ==========================================
+    // การเปิด/ซ่อนแผงแจ้งซ่อมและปุ่มเรียกคืน
+    // ==========================================
+    function syncSimPanelButtons() {
+      const simPanel = document.getElementById('simPanel');
+      const reopenBtn = document.getElementById('reopenSimPanelBtn');
+      if (!simPanel || !reopenBtn) return;
+
+      const isHidden = simPanel.classList.contains('hidden');
+      if (isHidden) {
+        reopenBtn.classList.remove('hidden');
+      } else {
+        reopenBtn.classList.add('hidden');
+      }
+    }
+
+    function toggleSimPanel(forceState = null) {
+      const simPanel = document.getElementById('simPanel');
+      if (!simPanel) return;
+
+      if (typeof forceState === 'boolean') {
+        simPanel.classList.toggle('hidden', !forceState);
+      } else {
+        simPanel.classList.toggle('hidden');
+      }
+      syncSimPanelButtons();
+    }
+
+    // ==========================================
     // ผูกปุ่มและฟอร์มทั้งหมด
     // ==========================================
     function bindEvents() {
@@ -1789,13 +1902,12 @@
       const toggleSimBtn = document.getElementById('toggleSimPanelBtn');
       const closeSimBtn = document.getElementById('closeSimPanelBtn');
       if (toggleSimBtn && simPanel) {
-        toggleSimBtn.addEventListener('click', () => {
-          simPanel.classList.toggle('hidden');
-        });
+        toggleSimBtn.addEventListener('click', () => toggleSimPanel());
       }
       if (closeSimBtn && simPanel) {
-        closeSimBtn.addEventListener('click', () => simPanel.classList.add('hidden'));
+        closeSimBtn.addEventListener('click', () => toggleSimPanel(false));
       }
+      syncSimPanelButtons();
 
       document.querySelectorAll('.preset-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1896,13 +2008,15 @@
         if (!clean && !imageUrl) return;
         const sender = appState.prefs.loggedInUser || document.getElementById('composerRoleSelect')?.value || TECH_TEAM[1];
         const ticketId = document.getElementById('chatTicketRefSelect')?.value || '';
+        const nowTs = Date.now();
         appState.generalMessages.push({
-          id: 'MSG-' + Date.now(),
+          id: `MSG-${nowTs}-${Math.random().toString(36).slice(2, 6)}`,
           sender,
           ticketId,
           text: clean || (imageUrl ? 'ส่งรูปภาพประกอบหน้างาน' : ''),
           imageUrl: imageUrl || '',
-          time: nowTimeStr()
+          time: nowTimeStr(),
+          createdTs: nowTs
         });
         saveAndSync(true);
         renderChatFeed(true);
@@ -2039,12 +2153,13 @@
       ticket.assignedTo = actor;
       ticket.resolution = resolutionText;
       ticket.updatedAt = nowTimeStr();
+      ticket.updatedTs = Date.now();
       ticket.closedAt = Date.now();
+      ticket.imageCleared = true;
 
       // ลบรูปภาพที่แนบมากับใบงานนี้ทันทีเมื่อปิดงาน
       if (ticket.imageUrl) {
         delete ticket.imageUrl;
-        ticket.imageCleared = true;
       }
 
       // ลบรูปภาพในช่องแชทที่ผูกกับใบงานนี้ด้วย
