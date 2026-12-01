@@ -369,7 +369,7 @@
                 <span class="text-xs font-bold text-rose-800">🚨 เครื่องจักรหลักหยุดฉุกเฉิน</span>
                 <span class="px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">ฉุกเฉิน</span>
               </div>
-              <p class="text-[11px] text-rose-700/90 mt-0.5 line-clamp-1">EXT-TUBE-01 โอเวอร์โหลด ไลน์ผลิตหยุดนิ่ง</p>
+              <p class="text-[11px] text-rose-700/90 mt-0.5 line-clamp-1">EXTRUTION TUBE โอเวอร์โหลด ไลน์ผลิตหยุดนิ่ง</p>
             </button>
 
             <button
@@ -381,7 +381,7 @@
                 <span class="text-xs font-bold text-amber-900">⚠️ แรงดันลมตก / ฮีตเตอร์รั่ว</span>
                 <span class="px-1.5 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px] font-bold">ด่วน</span>
               </div>
-              <p class="text-[11px] text-amber-800/90 mt-0.5 line-clamp-1">CUR-TUBE-03 อุณหภูมิฮีตเตอร์ต่ำกว่าเกณฑ์</p>
+              <p class="text-[11px] text-amber-800/90 mt-0.5 line-clamp-1">CURING TUBE อุณหภูมิฮีตเตอร์ต่ำกว่าเกณฑ์</p>
             </button>
 
             <button
@@ -393,7 +393,7 @@
                 <span class="text-xs font-bold text-slate-800">⚙️ สายพานลำเลียงติดขัด</span>
                 <span class="px-1.5 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px] font-bold">ด่วน</span>
               </div>
-              <p class="text-[11px] text-slate-600 mt-0.5 line-clamp-1">PKG-TUBE-02 เซ็นเซอร์จับกล่องค้าง</p>
+              <p class="text-[11px] text-slate-600 mt-0.5 line-clamp-1">PACKING TUBE เซ็นเซอร์จับชิ้นงานค้าง</p>
             </button>
 
             <button
@@ -402,10 +402,10 @@
               class="preset-btn tap-btn text-left p-2.5 rounded-2xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100/80 transition"
             >
               <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-bold text-sky-900">🖨️ อุปกรณ์ / เครื่องชั่งผิดปกติ</span>
+                <span class="text-xs font-bold text-sky-900">🖨️ อุปกรณ์ / เครื่องจักรผิดปกติ</span>
                 <span class="px-1.5 py-0.5 rounded-md bg-sky-600 text-white text-[10px] font-bold">ปกติ</span>
               </div>
-              <p class="text-[11px] text-sky-800/90 mt-0.5 line-clamp-1">MIX-01 ระบบป้อนวัตถุดิบหน่วงเล็กน้อย</p>
+              <p class="text-[11px] text-sky-800/90 mt-0.5 line-clamp-1">BERSTORFF ระบบป้อนวัตถุดิบหน่วงเล็กน้อย</p>
             </button>
           </div>
         </div>
@@ -694,25 +694,27 @@
       return cleanRoom;
     }
 
-    // รายการรหัสเครื่องจักร / อุปกรณ์ (เพิ่มหรือแก้ไขได้ตามต้องการ)
+    // รายการรหัสเครื่องจักร / อุปกรณ์ (19 หน่วย)
     const MACHINE_CODES = [
-      'EXT-TUBE-01',
-      'EXT-TUBE-02',
-      'EXT-TUBE-03',
-      'BE1-01', 'BE1-02', 'BE1-03', 'BE1-04', 'BE1-05',
-      'BE1-06', 'BE1-07', 'BE1-08', 'BE1-09', 'BE1-10',
-      'BW1-01', 'BW1-02', 'BW1-03', 'BW1-04', 'BW1-05',
-      'BW1-06', 'BW1-07', 'BW1-08', 'BW1-09', 'BW1-10',
-      'DW1-01', 'DW1-02', 'DW1-03', 'DW1-04', 'DW1-05',
-      'DW1-06', 'DW1-07', 'DW1-08', 'DW1-09', 'DW1-10',
-      'CUR-TUBE-01',
-      'CUR-TUBE-02',
-      'CUR-TUBE-03',
-      'PKG-TUBE-01',
-      'PKG-TUBE-02',
-      'MIX-01',
-      'AIR-CHILLER-01',
-      'อื่นๆ / ระบบทั่วไป'
+      'EXTRUTION TUBE',
+      'SPLICING TUBE',
+      'CURING TUBE',
+      'PACKING TUBE',
+      'TOPPING',
+      'BIAS CUTING',
+      'TIF',
+      'BIF',
+      'BERSTORFF',
+      'HV-90',
+      'BW',
+      'PACKING MC',
+      'PACKING BC',
+      'MIXXING',
+      'WAREHOUSE',
+      'LAB',
+      'OFFICE 1',
+      'OFFICE 2',
+      'OFFICE 3'
     ];
 
     // อาการเสีย
@@ -732,7 +734,6 @@
       'ระบบไฟฟ้า',
       'เพลาคด',
       'งานติดตั้ง,แก้ไข',
-      'ระบบไฟฟ้า',
       'น้ำรั่ว'
     ];
 
@@ -805,24 +806,24 @@
         tickets: [
           {
             id: 'TKT-2509',
-            machineCode: 'CUR-TUBE-02',
-            zone: 'CURING TUBE',
+            machineCode: 'CURING TUBE',
+            zone: 'ตู้อุณหภมูิ',
             priority: 'ด่วน',
             reporter: HEAD_SUPERVISORS[0],
-            issue: 'อุณหภูมิฮีตเตอร์โซนที่ 2 สวิงต่ำกว่าเกณฑ์ที่ตั้งไว้',
+            issue: 'อุณหภูมิฮีตเตอร์โซนอบสวิงต่ำกว่าเกณฑ์ที่ตั้งไว้',
             imageUrl: '',
             status: 'กำลังซ่อม',
             assignedTo: TECH_TEAM[1],
             createdAt: '16:38',
             updatedAt: '16:39',
             updates: [
-              { sender: TECH_TEAM[1], text: 'รับงานและกำลังดำเนินการซ่อม TKT-2509 (CUR-TUBE-02)', time: '16:38', badge: 'กำลังซ่อม' }
+              { sender: TECH_TEAM[1], text: 'รับงานและกำลังดำเนินการซ่อม TKT-2509 (CURING TUBE)', time: '16:38', badge: 'กำลังซ่อม' }
             ]
           },
           {
             id: 'TKT-2510',
-            machineCode: 'EXT-TUBE-03',
-            zone: 'EXTRUSION TUBE',
+            machineCode: 'EXTRUTION TUBE',
+            zone: 'เครื่องทำงานผิดปกติ',
             priority: 'ฉุกเฉิน',
             reporter: HEAD_SUPERVISORS[1],
             issue: 'มอเตอร์หลักตัดการทำงาน แรงดันรีดตกกะทันหัน',
@@ -1145,9 +1146,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    // ==========================================
-    // ย่อขนาดรูปภาพอัตโนมัติให้ไม่เกินขีดจำกัด Google Sheets (50,000 ตัวอักษร/เซลล์)
-    // ==========================================
     function compressImageFile(file, maxWidth = 420, quality = 0.45) {
       return new Promise((resolve, reject) => {
         if (!file) return resolve('');
@@ -1178,9 +1176,6 @@
       });
     }
 
-    // ==========================================
-    // เสียงแจ้งเตือนหน้างาน (Web Audio API)
-    // ==========================================
     function ensureAudioContext() {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -1266,9 +1261,6 @@
       if (banner) banner.classList.add('hidden');
     }
 
-    // ==========================================
-    // สิทธิ์แจ้งเตือนระบบ & SERVICE WORKER
-    // ==========================================
     function refreshNotifyPermLabel() {
       const lbl = document.getElementById('notifyPermLabel');
       if (!lbl || !('Notification' in window)) return;
@@ -1321,9 +1313,6 @@
       });
     }
 
-    // ==========================================
-    // เติมตัวเลือกเครื่องจักร โซน และรายชื่อ
-    // ==========================================
     function populateSelects() {
       const machineSelect = document.getElementById('inputMachineCode');
       if (machineSelect) {
@@ -1354,9 +1343,6 @@
       }
     }
 
-    // ==========================================
-    // ระบบ LOGIN ด้วยรหัสพนักงาน & ล็อกชื่ออัตโนมัติ
-    // ==========================================
     function findEmployeeByCode(rawCode) {
       const code = String(rawCode || '').trim().toUpperCase();
       if (!code) return null;
@@ -1525,9 +1511,6 @@
       }
     }
 
-    // ==========================================
-    // จัดการใบแจ้งซ่อม & สถานะ (เฉพาะช่างเท่านั้นที่รับงาน/ปิดงานได้)
-    // ==========================================
     function nextTicketId() {
       const maxNum = appState.tickets.reduce((max, t) => {
         const n = parseInt(String(t.id || '').replace(/\D/g, ''), 10);
@@ -1774,9 +1757,6 @@
       }
     }
 
-    // ==========================================
-    // จัดการห้องซิงก์ (?room=...)
-    // ==========================================
     function switchRoom(newRoomRaw) {
       const cleanRoom = updateUrlRoomParam(newRoomRaw);
       const preservedUser = appState.prefs.loggedInUser || '';
@@ -1860,9 +1840,6 @@
       syncTimer = setInterval(() => pullRoomStateFromCloud(true), AUTO_SYNC_INTERVAL_MS);
     }
 
-    // ==========================================
-    // การเปิด/ซ่อนแผงแจ้งซ่อมและปุ่มเรียกคืน
-    // ==========================================
     function syncSimPanelButtons() {
       const simPanel = document.getElementById('simPanel');
       const reopenBtn = document.getElementById('reopenSimPanelBtn');
@@ -1888,9 +1865,6 @@
       syncSimPanelButtons();
     }
 
-    // ==========================================
-    // ผูกปุ่มและฟอร์มทั้งหมด
-    // ==========================================
     function bindEvents() {
       document.getElementById('closeResolutionModalBtn')?.addEventListener('click', hideCloseTicketModal);
       document.getElementById('cancelCloseTicketBtn')?.addEventListener('click', hideCloseTicketModal);
@@ -1974,32 +1948,32 @@
           const type = btn.dataset.preset;
           if (type === 'emergency') {
             createTicket({
-              machineCode: 'EXT-TUBE-01',
-              zone: 'EXTRUSION TUBE',
+              machineCode: 'EXTRUTION TUBE',
+              zone: 'เครื่องทำงานผิดปกติ',
               priority: 'ฉุกเฉิน',
               reporter: appState.prefs.loggedInUser,
               issue: 'มอเตอร์รีดโอเวอร์โหลด ไลน์ผลิตหยุดฉุกเฉิน'
             });
           } else if (type === 'urgent') {
             createTicket({
-              machineCode: 'CUR-TUBE-03',
-              zone: 'CURING TUBE',
+              machineCode: 'CURING TUBE',
+              zone: 'ตู้อุณหภมูิ',
               priority: 'ด่วน',
               reporter: appState.prefs.loggedInUser,
               issue: 'อุณหภูมิฮีตเตอร์โซนอบต่ำกว่าเกณฑ์มาตรฐาน'
             });
           } else if (type === 'conveyor') {
             createTicket({
-              machineCode: 'PKG-TUBE-02',
-              zone: 'PACKING TUBE',
+              machineCode: 'PACKING TUBE',
+              zone: 'สานพานเสีย',
               priority: 'ด่วน',
               reporter: appState.prefs.loggedInUser,
               issue: 'สายพานลำเลียงติดขัด เซ็นเซอร์จับชิ้นงานค้าง'
             });
           } else {
             createTicket({
-              machineCode: 'MIX-01',
-              zone: 'MIXING',
+              machineCode: 'BERSTORFF',
+              zone: 'เครื่องทำงานผิดปกติ',
               priority: 'ปกติ',
               reporter: appState.prefs.loggedInUser,
               issue: 'ระบบป้อนวัตถุดิบหน่วงเล็กน้อย ต้องการตรวจเช็ก'
@@ -2008,7 +1982,6 @@
         });
       });
 
-      // ปุ่มเปิดกล้องในฟอร์มแจ้งซ่อมฝั่งขวา
       const openTicketCamBtn = document.getElementById('openTicketCameraBtn');
       const ticketPhotoInput = document.getElementById('ticketPhotoInput');
       const clearTicketPhotoBtn = document.getElementById('clearTicketPhotoBtn');
@@ -2082,7 +2055,6 @@
         showToast('💬', imageUrl ? 'ส่งรูปภาพเข้าแชทเรียบร้อย' : 'ส่งข้อความเรียบร้อย');
       };
 
-      // ปุ่มเปิดกล้องในช่องแชทด้านล่าง
       const openChatCamBtn = document.getElementById('openChatCameraBtn');
       const chatPhotoInput = document.getElementById('chatPhotoInput');
       if (openChatCamBtn && chatPhotoInput) {
@@ -2220,12 +2192,10 @@
       ticket.closedAt = Date.now();
       ticket.imageCleared = true;
 
-      // ลบรูปภาพที่แนบมากับใบงานนี้ทันทีเมื่อปิดงาน
       if (ticket.imageUrl) {
         delete ticket.imageUrl;
       }
 
-      // ลบรูปภาพในช่องแชทที่ผูกกับใบงานนี้ด้วย
       (appState.generalMessages || []).forEach((m) => {
         if (m.ticketId === ticket.id && m.imageUrl) {
           delete m.imageUrl;
