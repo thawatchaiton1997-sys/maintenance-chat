@@ -65,33 +65,31 @@
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased selection:bg-amber-400 selection:text-slate-950 h-[100dvh] flex flex-col overflow-hidden">
 
-  <!-- 1. TOP APP BAR -->
+  <!-- 1. TOP APP BAR (ปรับให้สะอาด 2 ชั้น ไม่ซ้อนทับกัน) -->
   <header class="bg-slate-900 text-white border-b border-slate-800 shrink-0 z-30 shadow-sm">
-    <div class="px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+    <!-- แถวที่ 1: ชื่อกลุ่ม & ปุ่มควบคุมหลัก -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-bold shadow-sm shrink-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-bold shadow-sm shrink-0">
           🔧
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="font-display text-sm sm:text-base font-bold tracking-tight truncate">
-              กลุ่มแจ้งซ่อมหน้างาน <span class="text-slate-400 font-normal text-xs hidden sm:inline">(Maintenance Chat)</span>
-            </h1>
-          </div>
-          <div class="flex items-center gap-1.5 text-[11px] text-emerald-400">
-            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
-            <span id="syncStatusText">พร้อมซิงก์ข้ามเครื่อง</span>
-            <span class="text-slate-500">•</span>
-            <span id="roomBadgeLabel" class="text-amber-300 font-semibold truncate">ห้อง: BKF-MAIN</span>
+          <h1 class="font-display text-sm sm:text-base font-bold tracking-tight truncate">
+            กลุ่มแจ้งซ่อมหน้างาน <span class="text-slate-400 font-normal text-xs hidden sm:inline">(Maintenance Chat)</span>
+          </h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-emerald-400 truncate">
+            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0"></span>
+            <span id="syncStatusText" class="truncate">พร้อมซิงก์ข้ามเครื่อง</span>
           </div>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
         <button
           id="testSoundBtn"
           type="button"
-          class="tap-btn px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold flex items-center gap-1 border border-amber-400/40"
+          title="ทดสอบเสียง"
+          class="tap-btn px-2 sm:px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold flex items-center gap-1 border border-amber-400/40 whitespace-nowrap"
         >
           <span>🔔</span>
           <span class="hidden sm:inline">ทดสอบเสียง</span>
@@ -100,7 +98,8 @@
         <button
           id="toggleSoundBtn"
           type="button"
-          class="tap-btn px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1 border border-slate-700"
+          title="เปิด/ปิดเสียง"
+          class="tap-btn px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1 border border-slate-700 whitespace-nowrap"
         >
           <span id="soundIcon">🔊</span>
           <span id="soundLabel" class="hidden md:inline">เปิดเสียง</span>
@@ -109,7 +108,8 @@
         <button
           id="requestNotifyPermBtn"
           type="button"
-          class="tap-btn px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-xs font-bold flex items-center gap-1 border border-sky-400/40"
+          title="สิทธิ์แจ้งเตือน"
+          class="tap-btn px-2 sm:px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-xs font-bold flex items-center gap-1 border border-sky-400/40 whitespace-nowrap"
         >
           <span>📲</span>
           <span id="notifyPermLabel" class="hidden md:inline">สิทธิ์แจ้งเตือน</span>
@@ -118,77 +118,40 @@
         <button
           id="toggleSimPanelBtn"
           type="button"
-          class="tap-btn px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold flex items-center gap-1 shadow-sm"
+          class="tap-btn px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold flex items-center gap-1 shadow-sm whitespace-nowrap"
         >
           <span>+</span>
-          <span>จำลองเว็บส่งแจ้งซ่อม</span>
+          <span>แจ้งซ่อม</span>
         </button>
       </div>
     </div>
 
-    <!-- แถบซิงก์ลิงก์ห้อง (?room=...) -->
-    <div class="bg-slate-950/90 text-slate-200 px-3 sm:px-5 py-1.5 border-t border-slate-800 text-xs">
-      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 flex-1 min-w-[210px]">
-          <span class="text-slate-400 shrink-0">รหัสห้อง:</span>
-          <input
-            id="roomCodeInput"
-            type="text"
-            value="BKF-MAIN"
-            placeholder="เช่น BKF-MAIN"
-            class="w-28 sm:w-36 rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1 text-xs font-bold text-amber-300 uppercase focus:outline-none focus:ring-2 focus:ring-amber-400"
-          />
-          <button
-            id="applyRoomBtn"
-            type="button"
-            class="tap-btn px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-[11px]"
-          >
-            เข้าห้อง
-          </button>
-          <button
-            id="randomRoomBtn"
-            type="button"
-            class="tap-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[11px] border border-slate-700"
-          >
-            สุ่มห้อง
-          </button>
+    <!-- แถวที่ 2: สถานะผู้ใช้งาน (ตัดแถบรหัสห้องและซ่อนป้ายสิทธิ์ออกแล้ว) -->
+    <div class="bg-slate-800/95 text-slate-200 px-3 sm:px-5 py-1.5 border-t border-slate-700/80 text-xs">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span id="loginStatusDot" class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
+          <span id="currentLoggedUserLabel" class="font-bold text-amber-300 truncate">ยังไม่ได้เข้าสู่ระบบ</span>
+          <!-- ซ่อนป้ายสิทธิ์ไว้ไม่ให้รกแถบด้านบน -->
+          <span id="userRoleBadge" class="hidden"></span>
         </div>
-
-        <div class="flex items-center gap-1.5">
-          <button
-            id="copyRoomLinkBtn"
-            type="button"
-            class="tap-btn px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-[11px] border border-amber-400/40"
-          >
-            คัดลอกลิงก์ห้อง
-          </button>
+        <div class="flex items-center gap-1.5 shrink-0">
           <button
             id="manualSyncBtn"
             type="button"
-            class="tap-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold text-[11px] border border-emerald-400/40"
+            title="ซิงก์ข้อมูลล่าสุด"
+            class="tap-btn px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold text-[11px] border border-emerald-400/40 whitespace-nowrap"
           >
-            ↻ ซิงก์ตอนนี้
+            ↻ ซิงก์
+          </button>
+          <button
+            id="openLoginModalBtn"
+            type="button"
+            class="tap-btn px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[11px] whitespace-nowrap"
+          >
+            สลับรหัส
           </button>
         </div>
-      </div>
-    </div>
-
-    <!-- แถบสถานะผู้ใช้งาน (Login ด้วยรหัสพนักงาน) วางภายใน <header> -->
-    <div class="bg-slate-800/95 text-slate-200 px-3 sm:px-5 py-1.5 border-t border-slate-700/80 text-xs">
-      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="loginStatusDot" class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
-          <span class="text-slate-400 shrink-0">ผู้ใช้งาน:</span>
-          <span id="currentLoggedUserLabel" class="font-bold text-amber-300 truncate">ยังไม่ได้เข้าสู่ระบบ</span>
-          <span id="userRoleBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold"></span>
-        </div>
-        <button
-          id="openLoginModalBtn"
-          type="button"
-          class="tap-btn shrink-0 px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs"
-        >
-          เข้าสู่ระบบ / สลับรหัส
-        </button>
       </div>
     </div>
 
@@ -513,17 +476,6 @@
       </div>
     </aside>
   </div>
-
-  <!-- ปุ่มลอยเรียกแผงแจ้งซ่อมกลับมาเมื่อแผงถูกซ่อน -->
-  <button
-    id="reopenSimPanelBtn"
-    type="button"
-    onclick="toggleSimPanel(true)"
-    class="hidden fixed bottom-20 right-3 z-40 tap-btn px-3.5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold shadow-lg border border-amber-500/40 flex items-center gap-1.5"
-  >
-    <span>+</span>
-    <span>เปิดแผงแจ้งซ่อม</span>
-  </button>
 
   <!-- MODAL LOGIN ด้วยรหัสพนักงาน -->
   <div
@@ -892,11 +844,11 @@
       if (label && text) label.textContent = text;
       if (!dot) return;
       if (stateType === 'syncing') {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block shrink-0';
       } else if (stateType === 'error') {
-        dot.className = 'w-2 h-2 rounded-full bg-rose-400 inline-block';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400 inline-block shrink-0';
       } else {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0';
       }
     }
 
@@ -1062,7 +1014,7 @@
         lastLocalMutationAt = Date.now();
         saveStateToLocalStorage();
         setSyncIndicator('ok', `ซิงก์แล้ว (${nowTimeStr()})`);
-        if (!silent) showToast('☁️', `ซิงก์ห้อง ${currentRoom} เรียบร้อย`);
+        if (!silent) showToast('☁️', 'ซิงก์ข้อมูลเรียบร้อย');
       } catch (err) {
         console.warn('Push sync error:', err);
         setSyncIndicator('error', 'ซิงก์ไม่สำเร็จ (เก็บในเครื่องแล้ว)');
@@ -1119,7 +1071,7 @@
             }
           }
           setSyncIndicator('ok', `ซิงก์แล้ว (${nowTimeStr()})`);
-          if (!silent) showToast('🔄', `อัปเดตข้อมูลห้อง ${currentRoom} แล้ว`);
+          if (!silent) showToast('🔄', 'อัปเดตข้อมูลล่าสุดแล้ว');
         } else {
           setSyncIndicator('ok', 'ออนไลน์');
         }
@@ -1375,7 +1327,7 @@
 
       if (!personLabel) {
         if (labelEl) labelEl.textContent = 'ยังไม่ได้เข้าสู่ระบบ';
-        if (roleBadge) roleBadge.className = 'hidden px-2 py-0.5 rounded-full text-[10px] font-bold';
+        if (roleBadge) roleBadge.className = 'hidden';
         if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
         if (composerSelect) composerSelect.disabled = false;
         if (reporterSelect) reporterSelect.disabled = false;
@@ -1384,17 +1336,9 @@
         return;
       }
 
-      const isTech = isTechnicianLabel(personLabel);
       if (labelEl) labelEl.textContent = personLabel;
       if (roleBadge) {
-        roleBadge.classList.remove('hidden');
-        if (isTech) {
-          roleBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
-          roleBadge.textContent = 'สิทธิ์ช่าง: รับงาน/ปิดงานได้';
-        } else {
-          roleBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-slate-300 border border-slate-600';
-          roleBadge.textContent = 'สิทธิ์ผู้แจ้ง/หัวหน้างาน';
-        }
+        roleBadge.className = 'hidden';
       }
       if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
 
@@ -1504,7 +1448,7 @@
           isActionBtn &&
           !modal.contains(targetBtn) &&
           !document.getElementById('closeTicketModal')?.contains(targetBtn) &&
-          !['openLoginModalBtn', 'toggleSimPanelBtn', 'reopenSimPanelBtn', 'testSoundBtn', 'toggleSoundBtn', 'requestNotifyPermBtn', 'applyRoomBtn', 'randomRoomBtn', 'copyRoomLinkBtn', 'manualSyncBtn', 'confirmCloseBtn'].includes(targetBtn.id)
+          !['openLoginModalBtn', 'toggleSimPanelBtn', 'testSoundBtn', 'toggleSoundBtn', 'requestNotifyPermBtn', 'manualSyncBtn', 'confirmCloseBtn'].includes(targetBtn.id)
         ) {
           e.preventDefault();
           e.stopPropagation();
@@ -1767,74 +1711,9 @@
       }
     }
 
-    function switchRoom(newRoomRaw) {
-      const cleanRoom = updateUrlRoomParam(newRoomRaw);
-      const preservedUser = appState.prefs.loggedInUser || '';
-      currentRoom = cleanRoom;
-      STORAGE_KEY = STORAGE_KEY_PREFIX + currentRoom;
-
-      const roomInput = document.getElementById('roomCodeInput');
-      const roomBadge = document.getElementById('roomBadgeLabel');
-      if (roomInput) roomInput.value = currentRoom;
-      if (roomBadge) roomBadge.textContent = `ห้อง: ${currentRoom}`;
-
-      appState = loadState();
-      if (preservedUser) appState.prefs.loggedInUser = preservedUser;
-      syncResetButtonPermission();
-      saveStateToLocalStorage();
-      renderChatFeed();
-      pullRoomStateFromCloud(false);
-    }
-
     function initRoomControls() {
-      const roomInput = document.getElementById('roomCodeInput');
-      const roomBadge = document.getElementById('roomBadgeLabel');
-      const applyBtn = document.getElementById('applyRoomBtn');
-      const randomBtn = document.getElementById('randomRoomBtn');
-      const copyBtn = document.getElementById('copyRoomLinkBtn');
       const syncBtn = document.getElementById('manualSyncBtn');
-
       updateUrlRoomParam(currentRoom);
-      if (roomInput) roomInput.value = currentRoom;
-      if (roomBadge) roomBadge.textContent = `ห้อง: ${currentRoom}`;
-
-      if (applyBtn && roomInput) {
-        applyBtn.addEventListener('click', () => switchRoom(roomInput.value));
-        roomInput.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            switchRoom(roomInput.value);
-          }
-        });
-      }
-
-      if (randomBtn) {
-        randomBtn.addEventListener('click', () => {
-          const randCode = 'BKF-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-          switchRoom(randCode);
-        });
-      }
-
-      if (copyBtn) {
-        copyBtn.addEventListener('click', async () => {
-          const shareUrl = window.location.href;
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              await navigator.clipboard.writeText(shareUrl);
-            } else {
-              const temp = document.createElement('input');
-              temp.value = shareUrl;
-              document.body.appendChild(temp);
-              temp.select();
-              document.execCommand('copy');
-              temp.remove();
-            }
-            showToast('🔗', `คัดลอกลิงก์ห้อง ${currentRoom} แล้ว`);
-          } catch (_) {
-            showToast('ℹ️', shareUrl);
-          }
-        });
-      }
 
       if (syncBtn) {
         syncBtn.addEventListener('click', () => pullRoomStateFromCloud(false));
@@ -1850,19 +1729,6 @@
       syncTimer = setInterval(() => pullRoomStateFromCloud(true), AUTO_SYNC_INTERVAL_MS);
     }
 
-    function syncSimPanelButtons() {
-      const simPanel = document.getElementById('simPanel');
-      const reopenBtn = document.getElementById('reopenSimPanelBtn');
-      if (!simPanel || !reopenBtn) return;
-
-      const isHidden = simPanel.classList.contains('hidden');
-      if (isHidden) {
-        reopenBtn.classList.remove('hidden');
-      } else {
-        reopenBtn.classList.add('hidden');
-      }
-    }
-
     function toggleSimPanel(forceState = null) {
       const simPanel = document.getElementById('simPanel');
       if (!simPanel) return;
@@ -1872,7 +1738,6 @@
       } else {
         simPanel.classList.toggle('hidden');
       }
-      syncSimPanelButtons();
     }
 
     function bindEvents() {
@@ -1950,7 +1815,6 @@
       if (closeSimBtn && simPanel) {
         closeSimBtn.addEventListener('click', () => toggleSimPanel(false));
       }
-      syncSimPanelButtons();
 
       document.querySelectorAll('.preset-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
