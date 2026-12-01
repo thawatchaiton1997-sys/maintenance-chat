@@ -510,7 +510,7 @@
 
         <div class="pt-1 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100">
           <span>ซิงก์กับ Google Sheets (MaintenanceState)</span>
-          <button id="resetDemoDataBtn" type="button" class="underline hover:text-rose-600 font-medium">
+          <button id="resetDemoDataBtn" type="button" class="hidden underline hover:text-rose-600 font-medium" disabled>
             รีเซ็ตข้อมูลตัวอย่าง
           </button>
         </div>
@@ -665,6 +665,14 @@
     const DEFAULT_ROOM = 'BKF-MAIN';
     const STORAGE_KEY_PREFIX = 'bkf_maintenance_chat_pwa_v3_';
     const LOCAL_GRACE_MS = 12000;
+    const AUTO_SYNC_INTERVAL_MS = 30000;
+
+    // ผู้มีสิทธิ์กดปุ่มรีเซ็ตข้อมูลตัวอย่าง (3 ท่าน)
+    const RESET_ALLOWED_USERS = [
+      'W62E44 นายธวัฒน์ชัย เพ็งพิภาค(ผู้ช่วยผู้ควบคุมงาน)',
+      'M51B01 นายบัณฑิต มงคลวรผล (ผู้จัดการส่วนงาน)',
+      'W53A40 นายฉัตรชัย แสงทองสี (ช่างซ่อมบำรุง)'
+    ];
 
     function sanitizeRoomCode(raw) {
       const clean = String(raw || DEFAULT_ROOM)
@@ -744,6 +752,20 @@
     function isCurrentUserTechnician() {
       const currentUser = appState.prefs.loggedInUser || '';
       return isTechnicianLabel(currentUser);
+    }
+
+    function canResetDemoData() {
+      const currentUser = (appState && appState.prefs && appState.prefs.loggedInUser) || '';
+      return RESET_ALLOWED_USERS.includes(currentUser);
+    }
+
+    function syncResetButtonPermission() {
+      const resetBtn = document.getElementById('resetDemoDataBtn');
+      if (!resetBtn) return;
+
+      const allowed = canResetDemoData();
+      resetBtn.classList.toggle('hidden', !allowed);
+      resetBtn.disabled = !allowed;
     }
 
     function nowTimeStr() {
@@ -1024,6 +1046,7 @@
 
     async function pullRoomStateFromCloud(silent = true) {
       if (!GAS_WEB_APP_URL || isSyncing || isPushing) return;
+      if (silent && document.hidden) return;
       if (silent && (Date.now() - lastLocalMutationAt < LOCAL_GRACE_MS)) return;
 
       isSyncing = true;
@@ -1338,6 +1361,7 @@
         if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
         if (composerSelect) composerSelect.disabled = false;
         if (reporterSelect) reporterSelect.disabled = false;
+        syncResetButtonPermission();
         renderChatFeed();
         return;
       }
@@ -1383,6 +1407,7 @@
         reporterSelect.disabled = true;
       }
 
+      syncResetButtonPermission();
       saveStateToLocalStorage();
       renderChatFeed();
     }
@@ -1453,6 +1478,7 @@
           btnText.includes('กำลังซ่อม') ||
           btnText.includes('ปิดงานซ่อม') ||
           btnText.includes('ส่งใบแจ้งซ่อม') ||
+          btnText.includes('รีเซ็ตข้อมูลตัวอย่าง') ||
           btnText.includes('ส่ง') ||
           targetBtn.type === 'submit';
 
@@ -1472,6 +1498,7 @@
       if (appState.prefs.loggedInUser) {
         syncAutoUserIdentity(appState.prefs.loggedInUser);
       } else {
+        syncResetButtonPermission();
         openLoginModal();
       }
     }
@@ -1741,6 +1768,7 @@
 
       appState = loadState();
       if (preservedUser) appState.prefs.loggedInUser = preservedUser;
+      syncResetButtonPermission();
       saveStateToLocalStorage();
       renderChatFeed();
       pullRoomStateFromCloud(false);
@@ -1800,8 +1828,14 @@
         syncBtn.addEventListener('click', () => pullRoomStateFromCloud(false));
       }
 
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          pullRoomStateFromCloud(true);
+        }
+      });
+
       clearInterval(syncTimer);
-      syncTimer = setInterval(() => pullRoomStateFromCloud(true), 8000);
+      syncTimer = setInterval(() => pullRoomStateFromCloud(true), AUTO_SYNC_INTERVAL_MS);
     }
 
     // ==========================================
@@ -2067,6 +2101,10 @@
       const resetBtn = document.getElementById('resetDemoDataBtn');
       if (resetBtn) {
         resetBtn.addEventListener('click', () => {
+          if (!canResetDemoData()) {
+            showToast('⛔', 'อนุญาตให้เฉพาะผู้ดูแลที่กำหนดไว้ 3 ท่านเท่านั้นที่รีเซ็ตข้อมูลได้');
+            return;
+          }
           stopAlertSound();
           const currentUser = appState.prefs.loggedInUser;
           appState = createSeedState();
