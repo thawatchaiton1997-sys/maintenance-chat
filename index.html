@@ -417,13 +417,10 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
             <div>
               <label for="inputMachineCode" class="block font-bold text-slate-700 mb-1">รหัสเครื่องจักร / อุปกรณ์</label>
-              <textarea
+              <select
                 id="inputMachineCode"
-                rows="2"
-                required
-                placeholder="ระบุรหัสเครื่องจักร / อุปกรณ์ เช่น EXT-TUBE-01, CUR-TIRE-04..."
-                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
-              ></textarea>
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-800 font-medium bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+              ></select>
             </div>
 
             <div>
@@ -696,6 +693,27 @@
       window.history.replaceState({}, '', url.toString());
       return cleanRoom;
     }
+
+    // รายการรหัสเครื่องจักร / อุปกรณ์ (เพิ่มหรือแก้ไขได้ตามต้องการ)
+    const MACHINE_CODES = [
+      'EXT-TUBE-01',
+      'EXT-TUBE-02',
+      'EXT-TUBE-03',
+      'BE1-01', 'BE1-02', 'BE1-03', 'BE1-04', 'BE1-05',
+      'BE1-06', 'BE1-07', 'BE1-08', 'BE1-09', 'BE1-10',
+      'BW1-01', 'BW1-02', 'BW1-03', 'BW1-04', 'BW1-05',
+      'BW1-06', 'BW1-07', 'BW1-08', 'BW1-09', 'BW1-10',
+      'DW1-01', 'DW1-02', 'DW1-03', 'DW1-04', 'DW1-05',
+      'DW1-06', 'DW1-07', 'DW1-08', 'DW1-09', 'DW1-10',
+      'CUR-TUBE-01',
+      'CUR-TUBE-02',
+      'CUR-TUBE-03',
+      'PKG-TUBE-01',
+      'PKG-TUBE-02',
+      'MIX-01',
+      'AIR-CHILLER-01',
+      'อื่นๆ / ระบบทั่วไป'
+    ];
 
     // อาการเสีย
     const LINE_ZONES = [
@@ -1304,9 +1322,14 @@
     }
 
     // ==========================================
-    // เติมตัวเลือกโซนและรายชื่อ
+    // เติมตัวเลือกเครื่องจักร โซน และรายชื่อ
     // ==========================================
     function populateSelects() {
+      const machineSelect = document.getElementById('inputMachineCode');
+      if (machineSelect) {
+        machineSelect.innerHTML = MACHINE_CODES.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      }
+
       const zoneSelect = document.getElementById('inputZone');
       if (zoneSelect) {
         zoneSelect.innerHTML = LINE_ZONES.map((z) => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join('');
@@ -1519,7 +1542,7 @@
       const nowTs = Date.now();
       const ticket = {
         id: nextTicketId(),
-        machineCode: String(machineCode || '').trim().toUpperCase(),
+        machineCode: String(machineCode || MACHINE_CODES[0]).trim().toUpperCase(),
         zone: zone || LINE_ZONES[0],
         priority: priority || 'ด่วน',
         reporter: actualReporter,
@@ -2022,17 +2045,15 @@
         ticketForm.addEventListener('submit', (e) => {
           e.preventDefault();
           if (!appState.prefs.loggedInUser) return;
-          const machineInput = document.getElementById('inputMachineCode');
           const issueInput = document.getElementById('inputIssue');
           createTicket({
-            machineCode: machineInput.value,
+            machineCode: document.getElementById('inputMachineCode').value,
             zone: document.getElementById('inputZone').value,
             priority: document.getElementById('inputPriority').value,
             reporter: appState.prefs.loggedInUser,
             issue: issueInput.value,
             imageUrl: pendingTicketImageUrl
           });
-          machineInput.value = '';
           issueInput.value = '';
           pendingTicketImageUrl = '';
           if (ticketPhotoInput) ticketPhotoInput.value = '';
