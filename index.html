@@ -55,17 +55,31 @@
       scrollbar-width: none;
     }
     @keyframes alertPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
-      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
     }
     .urgent-pulse {
-      animation: alertPulse 1.8s infinite;
+      animation: alertPulse 1.6s infinite;
+    }
+    @keyframes sirenIconPulse {
+      0%, 100% {
+        transform: scale(0.96);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75);
+      }
+      50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 9px rgba(239, 68, 68, 0);
+      }
+    }
+    .emergency-icon-lead {
+      background: linear-gradient(135deg, #ff2a2a 0%, #dc2626 55%, #991b1b 100%);
+      animation: sirenIconPulse 1.35s infinite ease-in-out;
     }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased selection:bg-amber-400 selection:text-slate-950 h-[100dvh] flex flex-col overflow-hidden">
 
-  <!-- 1. TOP APP BAR (ปรับให้สะอาด 2 ชั้น ไม่ซ้อนทับกัน) -->
+  <!-- 1. TOP APP BAR -->
   <header class="bg-slate-900 text-white border-b border-slate-800 shrink-0 z-30 shadow-sm">
     <!-- แถวที่ 1: ชื่อกลุ่ม & ปุ่มควบคุมหลัก -->
     <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
@@ -126,13 +140,12 @@
       </div>
     </div>
 
-    <!-- แถวที่ 2: สถานะผู้ใช้งาน (ตัดแถบรหัสห้องและซ่อนป้ายสิทธิ์ออกแล้ว) -->
+    <!-- แถวที่ 2: สถานะผู้ใช้งาน -->
     <div class="bg-slate-800/95 text-slate-200 px-3 sm:px-5 py-1.5 border-t border-slate-700/80 text-xs">
       <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 min-w-0">
           <span id="loginStatusDot" class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
           <span id="currentLoggedUserLabel" class="font-bold text-amber-300 truncate">ยังไม่ได้เข้าสู่ระบบ</span>
-          <!-- ซ่อนป้ายสิทธิ์ไว้ไม่ให้รกแถบด้านบน -->
           <span id="userRoleBadge" class="hidden"></span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -158,7 +171,7 @@
     <!-- แถบเตือนเสียงด่วน -->
     <div id="urgentAudioBanner" class="hidden bg-rose-600 text-white px-3 sm:px-5 py-1.5 text-xs flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 font-semibold truncate">
-        <span>🚨</span>
+        <span class="animate-bounce">🚨</span>
         <span id="urgentAudioText" class="truncate">มีใบแจ้งซ่อมเร่งด่วนใหม่เข้ามา!</span>
       </div>
       <button
@@ -205,8 +218,8 @@
           class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400"
         >
           <option value="ALL">ทุกความด่วน</option>
-          <option value="ฉุกเฉิน">ฉุกเฉิน</option>
-          <option value="ด่วน">ด่วน</option>
+          <option value="ฉุกเฉิน">🚨 ฉุกเฉิน</option>
+          <option value="ด่วน">⚠️ ด่วน</option>
           <option value="ปกติ">ปกติ</option>
         </select>
       </div>
@@ -323,16 +336,22 @@
             <span class="text-[10px] text-slate-400 font-medium">Preset Scenarios</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+            <!-- ปุ่มฉุกเฉิน: ปรับพื้นแดงสด + ไอคอนไซเรนนำเด่นชัด -->
             <button
               type="button"
               data-preset="emergency"
-              class="preset-btn tap-btn text-left p-2.5 rounded-2xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100/80 transition"
+              class="preset-btn tap-btn text-left p-2.5 rounded-2xl border-2 border-red-500 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-md shadow-red-600/25 transition"
             >
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-bold text-rose-800">🚨 เครื่องจักรหลักหยุดฉุกเฉิน</span>
-                <span class="px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">ฉุกเฉิน</span>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-8 h-8 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center text-lg shrink-0 animate-pulse">🚨</span>
+                  <div class="min-w-0">
+                    <span class="text-xs font-bold text-white block truncate">เครื่องจักรหลักหยุดฉุกเฉิน</span>
+                    <p class="text-[11px] text-red-100 mt-0.5 line-clamp-1">EXTRUTION TUBE โอเวอร์โหลด ไลน์ผลิตหยุดนิ่ง</p>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-white text-red-700 text-[10px] font-extrabold shrink-0 shadow-xs">ฉุกเฉิน</span>
               </div>
-              <p class="text-[11px] text-rose-700/90 mt-0.5 line-clamp-1">EXTRUTION TUBE โอเวอร์โหลด ไลน์ผลิตหยุดนิ่ง</p>
             </button>
 
             <button
@@ -402,8 +421,8 @@
                 id="inputPriority"
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-800 font-medium bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
               >
-                <option value="ฉุกเฉิน">ฉุกเฉิน (เครื่องหยุด / อันตราย)</option>
-                <option value="ด่วน" selected>ด่วน (กระทบกำลังการผลิต)</option>
+                <option value="ฉุกเฉิน">🚨 ฉุกเฉิน (เครื่องหยุด / อันตราย)</option>
+                <option value="ด่วน" selected>⚠️ ด่วน (กระทบกำลังการผลิต)</option>
                 <option value="ปกติ">ปกติ (รอคิวซ่อมบำรุงได้)</option>
               </select>
             </div>
@@ -1546,9 +1565,13 @@
     }
 
     function getPriorityBadge(priority) {
-      if (priority === 'ฉุกเฉิน') return '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white">ฉุกเฉิน</span>';
-      if (priority === 'ด่วน') return '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-400 text-slate-950">ด่วน</span>';
-      return '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">ปกติ</span>';
+      if (priority === 'ฉุกเฉิน') {
+        return '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-sm shadow-red-600/35 ring-1 ring-red-400"><span>🚨</span><span>ฉุกเฉิน</span></span>';
+      }
+      if (priority === 'ด่วน') {
+        return '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400 text-slate-950"><span>⚠️</span><span>ด่วน</span></span>';
+      }
+      return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">ปกติ</span>';
     }
 
     function getStatusBadge(status) {
@@ -1615,11 +1638,40 @@
       });
 
       const ticketHtml = filtered.map((t) => {
-        const isUrgentPulse = t.priority === 'ฉุกเฉิน' && t.status !== 'เสร็จแล้ว' ? 'urgent-pulse border-rose-300' : 'border-slate-200';
+        const isEmergency = t.priority === 'ฉุกเฉิน';
+        const isActiveEmergency = isEmergency && t.status !== 'เสร็จแล้ว';
+
+        // สไตล์การ์ด: ถ้าฉุกเฉินและยังไม่เสร็จ ให้มีแถบแดงสดนำสายตา + พื้นแดงอ่อน + ขอบซ้ายแดงหนา
+        const cardStyleClass = isActiveEmergency
+          ? 'urgent-pulse bg-rose-50/45 border-2 border-red-500 border-l-[6px] border-l-red-600 shadow-md shadow-red-600/10'
+          : (isEmergency
+              ? 'bg-white border border-rose-200 border-l-[6px] border-l-rose-400 shadow-xs'
+              : 'bg-white border border-slate-200 shadow-xs');
+
+        // แถบแบนเนอร์เตือนภัยสีแดงสดบนหัวการ์ดสำหรับใบงานฉุกเฉินที่เปิดอยู่
+        const emergencyBannerHtml = isActiveEmergency
+          ? `
+            <div class="-mx-3.5 -mt-3.5 sm:-mx-4 sm:-mt-4 mb-2.5 px-3.5 py-1.5 bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white rounded-t-[13px] flex items-center justify-between gap-2 shadow-xs">
+              <div class="flex items-center gap-2 font-display text-xs font-extrabold tracking-wide">
+                <span class="text-sm animate-bounce">🚨</span>
+                <span>แจ้งเหตุฉุกเฉิน • ต้องเข้าแก้ไขเร่งด่วน</span>
+              </div>
+              <span class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">${escapeHtml(t.id)}</span>
+            </div>
+          `
+          : '';
+
+        // กล่องไอคอนไซเรนสีสดนำหน้าชื่อเครื่องจักรสำหรับงานฉุกเฉิน
+        const leadingEmergencyIconHtml = isActiveEmergency
+          ? `<div class="emergency-icon-lead w-9 h-9 rounded-xl text-white flex items-center justify-center text-lg shrink-0 shadow-sm" title="ฉุกเฉิน">🚨</div>`
+          : (isEmergency
+              ? `<div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 border border-rose-200 flex items-center justify-center text-base shrink-0">🚨</div>`
+              : '');
+
         const logsHtml = (t.updates || [])
           .map(
             (u) => `
-            <div class="text-xs bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+            <div class="text-xs bg-white/90 border border-slate-200/80 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
               <span class="text-slate-700">${escapeHtml(u.text)}</span>
               <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(u.time)}</span>
             </div>`
@@ -1635,7 +1687,7 @@
               <button
                 type="button"
                 onclick="updateTicketStatus('${t.id}', 'กำลังซ่อม')"
-                class="tap-btn px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold"
+                class="tap-btn px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold shadow-xs"
               >
                 รับงาน / กำลังซ่อม
               </button>
@@ -1643,7 +1695,7 @@
             <button
               type="button"
               onclick="openCloseTicketModal('${t.id}')"
-              class="tap-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+              class="tap-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs"
             >
               ปิดงานซ่อม
             </button>
@@ -1659,13 +1711,18 @@
           : (t.imageCleared ? `<div class="text-[11px] text-slate-400 italic">📷 รูปภาพประกอบถูกลบอัตโนมัติหลังปิดงานแล้ว</div>` : '');
 
         return `
-          <article class="bg-white rounded-2xl border ${isUrgentPulse} shadow-xs p-3.5 sm:p-4 space-y-2.5">
+          <article class="rounded-2xl ${cardStyleClass} p-3.5 sm:p-4 space-y-2.5 overflow-hidden">
+            ${emergencyBannerHtml}
+
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-display text-sm font-bold text-slate-900">${escapeHtml(t.machineCode)}</span>
-                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg">${escapeHtml(t.zone)}</span>
-                <span class="text-[11px] font-bold text-slate-400">${escapeHtml(t.id)}</span>
-                ${getPriorityBadge(t.priority)}
+              <div class="flex items-center gap-2.5 flex-wrap min-w-0">
+                ${leadingEmergencyIconHtml}
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-display text-sm sm:text-[15px] font-bold ${isActiveEmergency ? 'text-red-950' : 'text-slate-900'}">${escapeHtml(t.machineCode)}</span>
+                  <span class="text-xs font-semibold ${isActiveEmergency ? 'text-red-800 bg-red-100/90 border border-red-200' : 'text-slate-500 bg-slate-100'} px-2 py-0.5 rounded-lg">${escapeHtml(t.zone)}</span>
+                  <span class="text-[11px] font-bold text-slate-400">${escapeHtml(t.id)}</span>
+                  ${getPriorityBadge(t.priority)}
+                </div>
               </div>
               <div class="flex items-center gap-2">
                 ${getStatusBadge(t.status)}
@@ -1673,11 +1730,11 @@
               </div>
             </div>
 
-            <p class="text-sm text-slate-800 leading-relaxed">${escapeHtml(t.issue)}</p>
+            <p class="text-sm ${isActiveEmergency ? 'font-semibold text-slate-900' : 'text-slate-800'} leading-relaxed">${escapeHtml(t.issue)}</p>
 
             ${ticketPhotoHtml}
 
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t ${isActiveEmergency ? 'border-red-200/70' : 'border-slate-100'}">
               <span>ผู้แจ้ง: <strong class="text-slate-700">${escapeHtml(t.reporter)}</strong></span>
               <span>ผู้รับผิดชอบ: <strong class="text-slate-700">${escapeHtml(t.assignedTo || '-')}</strong></span>
             </div>
